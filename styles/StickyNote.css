@@ -883,6 +883,14 @@ input[type="color"].preset {
     background: #e3db05;
 }
 
+.edit-btns button {
+    border: none;
+    outline: none;
+    cursor: pointer;
+    background: none;
+    padding: 0;
+}
+
 .word-count-status {
     min-width: 150px;
 }

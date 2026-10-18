@@ -231,7 +231,7 @@ function handleNavigation(ui) {
 
     if (scrollToBottomBtn) {
         scrollToBottomBtn.onclick = () => {
-            const top = ui === window ? document.body.scrollHeight : ui.scrollHeight;
+            const top = ui === window ? document.documentElement.scrollHeight || document.body.scrollHeight : ui.scrollHeight;
             ui.scrollTo({ top, behavior: "smooth" });
         };
     }
@@ -1317,6 +1317,102 @@ function htmlPreset() {
 }
 
 //TODO:------------resize by four sides-----------------
+function makeSideResizable(el, side = "right", options = {}) {
+    const MIN_WIDTH = options.minWidth || 200;
+    const MIN_HEIGHT = options.minHeight || 150;
+
+    // 1️⃣ Map sides to their specific configuration
+    const sideDefs = {
+        top: { dir: "t", cursor: "ns-resize", style: { height: "10px", top: "-5px", left: "10px", right: "10px" } },
+        bottom: { dir: "b", cursor: "ns-resize", style: { height: "10px", bottom: "-5px", left: "10px", right: "10px" } },
+        left: { dir: "l", cursor: "ew-resize", style: { width: "10px", left: "-5px", top: "10px", bottom: "10px" } },
+        right: { dir: "r", cursor: "ew-resize", style: { width: "10px", right: "-5px", top: "10px", bottom: "10px" } },
+    };
+
+    const def = sideDefs[side];
+    if (!def) return; // Guard against invalid side strings
+
+    // 2️⃣ Create and append the single resizer element
+    const div = document.createElement("div");
+    div.className = `resizer edge ${side}`;
+    div.dataset.direction = def.dir;
+    div.style.position = "absolute";
+    div.style.background = "transparent";
+    div.style.zIndex = "10";
+    div.style.cursor = def.cursor;
+
+    // Apply the specific geometric bounds from the definition
+    Object.assign(div.style, def.style);
+    el.appendChild(div);
+
+    // 3️⃣ Dragging and Math calculations
+    let startX, startY, startWidth, startHeight, startLeft, startTop;
+
+    div.addEventListener("mousedown", resizeMouseDown);
+
+    function resizeMouseDown(e) {
+        e.preventDefault();
+        const rect = el.getBoundingClientRect();
+
+        startX = e.clientX;
+        startY = e.clientY;
+        startWidth = rect.width;
+        startHeight = rect.height;
+        startLeft = rect.left;
+        startTop = rect.top;
+
+        document.addEventListener("mousemove", elementResize);
+        document.addEventListener("mouseup", closeResizeElement);
+    }
+
+    function elementResize(e) {
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        let newWidth = startWidth;
+        let newHeight = startHeight;
+        let newLeft = startLeft;
+        let newTop = startTop;
+
+        // Apply adjustments only for the chosen side
+        if (side === "right") {
+            newWidth = startWidth + dx;
+        }
+        if (side === "left") {
+            newWidth = startWidth - dx;
+            newLeft = startLeft + dx;
+        }
+        if (side === "bottom") {
+            newHeight = startHeight + dy;
+        }
+        if (side === "top") {
+            newHeight = startHeight - dy;
+            newTop = startTop + dy;
+        }
+
+        // Min dimensions and position layout preservation
+        if (newWidth < MIN_WIDTH) {
+            newWidth = MIN_WIDTH;
+            if (side === "left") newLeft = startLeft + startWidth - MIN_WIDTH;
+        }
+        if (newHeight < MIN_HEIGHT) {
+            newHeight = MIN_HEIGHT;
+            if (side === "top") newTop = startTop + startHeight - MIN_HEIGHT;
+        }
+
+        // Apply styles to element
+        el.style.width = newWidth + "px";
+        el.style.height = newHeight + "px";
+        el.style.left = newLeft + "px";
+        el.style.top = newTop + "px";
+    }
+
+    function closeResizeElement() {
+        document.removeEventListener("mousemove", elementResize);
+        document.removeEventListener("mouseup", closeResizeElement);
+    }
+}
+
 function makeResizable(el, options = {}) {
     const MIN_WIDTH = options.minWidth || 200;
     const MIN_HEIGHT = options.minHeight || 150;
@@ -1434,9 +1530,17 @@ function makeResizable(el, options = {}) {
     }
 }
 
-//TODO:-----------Find & Replace ------------------------
-
 //TODO:-----------Text Editor Utility------------------------
+function createArticle(textarea) {
+    const text = textarea.value;
+    textarea.value = text
+        .trim()
+        .replace(/\r?\n+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/❗/g, "\n\n");
+}
+
 function joinText(text, lineEnd = null) {
     return text
         .trim()
@@ -1467,6 +1571,7 @@ function undoLastAction(textarea) {
     lastState = null;
 }
 
+//**-----Find & Replace------
 function findAndReplace(textarea, replaceItem) {
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
@@ -1531,6 +1636,90 @@ async function joinSelectedLines(textarea, lineEnd = null) {
     }
 
     textarea.focus();
+}
+
+//**----- Cut Copy Paste & Delete ------
+async function cutText(textarea) {
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const value = textarea.value;
+
+    // Save state before modification
+    saveUndoState(textarea);
+
+    let before = "";
+    let selected = "";
+    let after = "";
+
+    if (start !== end) {
+        // Cut only the selected text
+        before = value.slice(0, start);
+        selected = value.slice(start, end);
+        after = value.slice(end);
+
+        textarea.value = before + after;
+        // Restore cursor position at the point of the cut
+        textarea.selectionStart = textarea.selectionEnd = start;
+    } else {
+        // Cut the whole text if nothing is selected
+        selected = value;
+        textarea.value = "";
+    }
+
+    // Write the cut text to the clipboard
+    try {
+        await navigator.clipboard.writeText(selected);
+    } catch (err) {
+        console.error("Failed to cut text: ", err);
+    }
+
+    textarea.focus();
+}
+
+async function copyText(textarea) {
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+
+    // Get the selection; if empty, fall back to the entire textarea value
+    const textToCopy = textarea.value.slice(start, end) || textarea.value;
+
+    try {
+        await navigator.clipboard.writeText(textToCopy);
+    } catch (err) {
+        console.error("Failed to copy text: ", err);
+    }
+
+    textarea.focus();
+}
+
+async function pasteText(textarea) {
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const value = textarea.value;
+
+    // Save state before modification
+    saveUndoState(textarea);
+
+    try {
+        const before = value.slice(0, start);
+        const clipboardText = await navigator.clipboard.readText();
+        const after = value.slice(end);
+
+        textarea.value = before + clipboardText + after;
+
+        // Optional but highly recommended: Restore the cursor position right after the pasted text
+        textarea.selectionStart = textarea.selectionEnd = start + clipboardText.length;
+
+        textarea.focus();
+    } catch (err) {
+        console.error("Failed to read clipboard data: ", err);
+    }
+}
+
+function deleteText(textarea) {
+    // Save state before modification
+    saveUndoState(textarea);
+    textarea.value = "";
 }
 
 function getFontSize(el) {

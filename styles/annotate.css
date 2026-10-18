@@ -486,11 +486,19 @@
 }
 
 /**-------------expand canvas feature------------*/
-#expand_canvas {
+.expand-canvas-container {
     position: fixed;
     bottom: 0;
+    left: 2px;
     z-index: 15000;
-    padding: 0.3rem 0.7rem 0.3rem 0.3rem;
+    display: flex;
+    gap: 0;
+    justify-content: center;
+    align-items: center;
+}
+
+.expand-canvas-up-btn,
+.expand-canvas-down-btn {
     font-family: "Open sans";
     font-size: 0.8rem;
     color: #fff;
@@ -498,15 +506,24 @@
     border: none;
     outline: none;
     box-shadow: 0.2rem 0.2rem 1rem #777;
-    border-radius: 0 1rem 1rem 0;
     cursor: pointer;
-    float: left;
 }
 
-.whiteBg {
-    width: 100%;
-    height: 600px;
-    background-color: #fff;
+.expand-canvas-input {
+    outline: none;
+    border: 2px solid #103670;
+    padding: 0.17rem;
+    font-size: 0.8rem;
+    width: 2rem;
+}
+
+.expand-canvas-up-btn {
+    border-radius: 1rem 0 0 1rem;
+    padding: 0.2em 0.2rem 0.2rem 0.5rem;
+}
+.expand-canvas-down-btn {
+    border-radius: 0 1rem 1rem 0;
+    padding: 0.2rem 0.5rem 0.2rem 0.2rem;
 }
 /* for bottom navigation bar */
 .scroll-buttons {
@@ -516,16 +533,18 @@
     transform: translateX(-100%);
     display: flex;
     z-index: 15000;
+    gap: 2px;
 }
 
 .scroll-buttons button {
     font-size: 20px;
     border: none;
-    background: transparent;
+    background: #00154c;
     color: white;
     cursor: pointer;
     margin: 0;
-    padding: 0;
+    padding: 1px 2px;
+    border-radius: 4px;
 }
 
 /*TODO:------------infinite cursor--------------*/

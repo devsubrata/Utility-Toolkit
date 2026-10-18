@@ -61,6 +61,12 @@ if (!document.getElementById("stickyNote")) {
                 <span id="selectedWords"></span>
                 <span id="totalWords"></span>
             </div>
+            <div class="edit-btns">
+                <button title="Cut text">✂️</button>
+                <button title="Copy text">🗐</button>
+                <button title="Paste text">🍼</button>
+                <button title="Delete text">🚫</button>
+            </div>
             <div class="text-size-controls">
                 <input type="color" id="txtcolor" value="#000000" title="Change text color"/>
                 <button id="increaseTextSize" title="Increase font size">➕</button>
@@ -70,6 +76,7 @@ if (!document.getElementById("stickyNote")) {
             <div class="shortcut-btns">
                 <button title="merge lines">⚟</button>
                 <button title="join line with semi-colon">;⚟</button>
+                <button title="Create an article">📰</button>
                 <input id="replaceInput" value=" ➜ " title="Input what to replace"/>
                 <button title="Find and Replace">FR</button>
                 <button title="Undo last action">↺</button>
@@ -1002,6 +1009,11 @@ if (!document.getElementById("stickyNote")) {
     optionsMenu.querySelector('button[title="export"]').onclick = exportNote;
     optionsMenu.querySelector('button[title="import"]').onclick = importNote;
 
+    document.getElementById("status-bar").querySelector('button[title="Cut text"]').onclick = () => cutText(textarea);
+    document.getElementById("status-bar").querySelector('button[title="Copy text"]').onclick = () => copyText(textarea);
+    document.getElementById("status-bar").querySelector('button[title="Paste text"]').onclick = () => pasteText(textarea);
+    document.getElementById("status-bar").querySelector('button[title="Delete text"]').onclick = () => deleteText(textarea);
+
     optionsMenu.querySelector('button[title="Zoom In"]').onclick = increaseFontSize;
     document.getElementById("increaseTextSize").onclick = increaseFontSize;
     optionsMenu.querySelector('button[title="Zoom Out"]').onclick = decreaseFontSize;
@@ -1011,6 +1023,7 @@ if (!document.getElementById("stickyNote")) {
     optionsMenu.querySelector('button[title="join line"]').onclick = () => joinSelectedLines(textarea);
     document.getElementById("status-bar").querySelector('button[title="join line with semi-colon"]').onclick = () => joinSelectedLines(textarea, ";");
     document.getElementById("status-bar").querySelector('button[title="merge lines"]').onclick = () => joinSelectedLines(textarea);
+    document.getElementById("status-bar").querySelector('button[title="Create an article"]').onclick = () => createArticle(textarea);
     document.getElementById("status-bar").querySelector('button[title="Find and Replace"]').onclick = () => {
         const replaceItem = document.getElementById("replaceInput").value;
         if (replaceItem) findAndReplace(textarea, replaceItem);

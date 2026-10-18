@@ -1421,21 +1421,44 @@ async function startFullPageCapture() {
 }
 
 function expandCanvasArea() {
-    const expandBtn = document.createElement("button");
-    expandBtn.id = "expand_canvas";
-    expandBtn.textContent = "Expand Canvas";
-    document.body.appendChild(expandBtn);
+    const expandCanvasContainer = document.createElement("div");
+    expandCanvasContainer.classList.add("expand-canvas-container");
+    document.body.appendChild(expandCanvasContainer);
 
-    expandBtn.addEventListener("click", () => {
-        const whiteBg = document.createElement("div");
-        whiteBg.classList.add("whiteBg");
-        document.body.appendChild(whiteBg);
+    const expandCanvasUpBtn = document.createElement("button");
+    expandCanvasUpBtn.classList.add("expand-canvas-up-btn");
+    expandCanvasUpBtn.textContent = "⮝";
+    expandCanvasUpBtn.title = "Expand Canvas Up";
+    expandCanvasContainer.appendChild(expandCanvasUpBtn);
 
+    const expandInput = document.createElement("input");
+    expandInput.classList.add("expand-canvas-input");
+    expandCanvasContainer.appendChild(expandInput);
+
+    const expandCanvasDownBtn = document.createElement("button");
+    expandCanvasDownBtn.classList.add("expand-canvas-down-btn");
+    expandCanvasDownBtn.textContent = "⮟";
+    expandCanvasDownBtn.title = "Expand Canvas Down";
+    expandCanvasContainer.appendChild(expandCanvasDownBtn);
+
+    function backupImageData() {
         const canvas = document.getElementById("drawingCanvas");
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        canvas.height += 600;
+
+        const canvasIncrement = parseInt(expandInput.value) || 600;
+
+        canvas.height += canvasIncrement;
+        return { ctx, imageData, canvasIncrement };
+    }
+
+    expandCanvasUpBtn.addEventListener("click", () => {
+        const { ctx, imageData, canvasIncrement } = backupImageData();
+        ctx.putImageData(imageData, 0, canvasIncrement);
+    });
+    expandCanvasDownBtn.addEventListener("click", () => {
+        const { ctx, imageData } = backupImageData();
         ctx.putImageData(imageData, 0, 0);
     });
 }
@@ -1445,10 +1468,18 @@ function createNavigation() {
     navDiv.id = "bottomNavBar";
     navDiv.classList.add("scroll-buttons");
     navDiv.innerHTML = `
-        <button id="scrollToTop">⏫</button>      
-        <button id="scrollUp">🔼</button>        
-        <button id="scrollDown">🔽</button>       
-        <button id="scrollToBottom">⏬</button>   
+        <button id="scrollToTop">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" style="vertical-align: middle;">
+                <path d="M12 4.41l-6.3 6.3 1.42 1.42L12 6.83l4.88 4.88 1.42-1.42L12 4.41zm0 6l-6.3 6.3 1.42 1.42L12 12.83l4.88 4.88 1.42-1.42-6.3-6.3z"/>
+            </svg>
+        </button>      
+        <button id="scrollUp">▲</button>        
+        <button id="scrollDown">▼</button>       
+        <button id="scrollToBottom">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" style="vertical-align: middle;">
+            <path d="M12 19.59l6.3-6.3-1.42-1.42L12 16.75l-4.88-4.88-1.42 1.42 6.3 6.3zm0-6l6.3-6.3-1.42-1.42L12 10.75 7.12 5.87 5.7 7.29l6.3 6.3z"/>
+        </svg>
+        </button>   
     `;
     document.body.appendChild(navDiv);
 
