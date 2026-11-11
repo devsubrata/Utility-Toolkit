@@ -42,10 +42,12 @@ if (!document.getElementById("stickyNote")) {
             <div class="editor-setup">
                 <select id="changeNoteFont">
                     <option value="Arial">Arial</option>
+                    <option value="Inter">Inter</option>
                     <option value="Roboto Slab">Roboto slab</option>
-                    <option value="Georgia">Georgia</option>
                     <option value="Tahoma">Tahoma</option>
-                    <option value="Open Sans" selected>Open sans</option>
+                    <option value="Open Sans">Open sans</option>
+                    <option value="Product Sans">Product sans</option>
+                    <option value="Anthropic Sans Display" selected>Anthropic Sans</option>
                     <option value="Nunito Sans">Nunito Sans</option>
                     <option value="Nunito">Nunito</option>
                     <option value="BBC Reith Sans">ReithSans</option>
@@ -74,12 +76,13 @@ if (!document.getElementById("stickyNote")) {
                 <input type="color" id="bgcolor" value="#fffee1" title="Change background"/>
             </div>
             <div class="shortcut-btns">
+                <button title="Undo last action">↺</button>
                 <button title="merge lines">⚟</button>
                 <button title="join line with semi-colon">;⚟</button>
                 <button title="Create an article">📰</button>
-                <input id="replaceInput" value=" ➜ " title="Input what to replace"/>
+                <input id="replaceInput" value=" ➜ ❗3" title="Input what to replace"/>
                 <button title="Find and Replace">FR</button>
-                <button title="Undo last action">↺</button>
+                <input type="checkbox" id="add-new-line" title="Add new line">
             </div>
             <div class="nav">
                 <button data-nav="top">⏫</button>

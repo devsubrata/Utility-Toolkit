@@ -421,6 +421,7 @@ if (!document.getElementById("openYoutubePlayer")) {
             </div>
         `;
         document.body.appendChild(searchLoader);
+        makeSideResizable(searchLoader, "left");
 
         document.addEventListener("click", (e) => {
             if (e.target.classList.contains("closeSearchWindowBtn")) {

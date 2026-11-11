@@ -185,7 +185,7 @@ if (!document.getElementById("annotationToolbar")) {
 }
 
 document.getElementById("saveWholeCanvas").onclick = async () => {
-    saveCanvasImage("drawingCanvas", imgName);
+    imgName = await saveCanvasImage("drawingCanvas", imgName);
 };
 
 function create_bullet_menu() {

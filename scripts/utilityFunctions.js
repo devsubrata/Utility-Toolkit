@@ -516,7 +516,6 @@ async function saveCanvasImage(canvasId, defaultName = "canvas", background = "#
     const exportCanvas = document.createElement("canvas");
     exportCanvas.width = canvas.width;
     exportCanvas.height = canvas.height;
-
     const ctx = exportCanvas.getContext("2d");
 
     // 2️⃣ Fill solid background
@@ -530,30 +529,23 @@ async function saveCanvasImage(canvasId, defaultName = "canvas", background = "#
     const handle = await window.showSaveFilePicker({
         suggestedName: `${defaultName}.${defaultFormat}`,
         types: [
-            {
-                description: "PNG Image",
-                accept: { "image/png": [".png"] },
-            },
-            {
-                description: "JPEG Image",
-                accept: { "image/jpeg": [".jpg", ".jpeg"] },
-            },
-            {
-                description: "WEBP Image",
-                accept: { "image/webp": [".webp"] },
-            },
+            { description: "PNG Image", accept: { "image/png": [".png"] } },
+            { description: "JPEG Image", accept: { "image/jpeg": [".jpg", ".jpeg"] } },
+            { description: "WEBP Image", accept: { "image/webp": [".webp"] } },
         ],
     });
 
-    // 5️⃣ Detect chosen extension
-    const ext = handle.name.split(".").pop().toLowerCase();
+    // 5️⃣ Extract filename without its extension
+    const fileParts = handle.name.split(".");
+    const ext = fileParts.pop().toLowerCase();
+    const nameWithoutExtension = fileParts.join("."); // Handles names with multiple dots like "my.cool.photo"
+
     const mimeMap = {
         png: "image/png",
         jpg: "image/jpeg",
         jpeg: "image/jpeg",
         webp: "image/webp",
     };
-
     const mime = mimeMap[ext] || "image/png";
 
     // 6️⃣ Encode image in selected format
@@ -563,7 +555,11 @@ async function saveCanvasImage(canvasId, defaultName = "canvas", background = "#
     const writable = await handle.createWritable();
     await writable.write(blob);
     await writable.close();
+
     alert("✅ Canvas Image exported successfully!");
+
+    // Return the raw name string back to the application
+    return nameWithoutExtension;
 }
 
 //**TODO:-------- Paste Image on canvas ----------- */
@@ -1318,48 +1314,107 @@ function htmlPreset() {
 
 //TODO:------------resize by four sides-----------------
 function makeSideResizable(el, side = "right", options = {}) {
-    const MIN_WIDTH = options.minWidth || 200;
-    const MIN_HEIGHT = options.minHeight || 150;
+    const MIN_WIDTH = options.minWidth ?? 200;
+    const MIN_HEIGHT = options.minHeight ?? 150;
 
-    // 1️⃣ Map sides to their specific configuration
     const sideDefs = {
-        top: { dir: "t", cursor: "ns-resize", style: { height: "10px", top: "-5px", left: "10px", right: "10px" } },
-        bottom: { dir: "b", cursor: "ns-resize", style: { height: "10px", bottom: "-5px", left: "10px", right: "10px" } },
-        left: { dir: "l", cursor: "ew-resize", style: { width: "10px", left: "-5px", top: "10px", bottom: "10px" } },
-        right: { dir: "r", cursor: "ew-resize", style: { width: "10px", right: "-5px", top: "10px", bottom: "10px" } },
+        top: {
+            dir: "t",
+            cursor: "ns-resize",
+            style: {
+                height: "10px",
+                top: "-5px",
+                left: "10px",
+                right: "10px",
+            },
+        },
+        bottom: {
+            dir: "b",
+            cursor: "ns-resize",
+            style: {
+                height: "10px",
+                bottom: "-5px",
+                left: "10px",
+                right: "10px",
+            },
+        },
+        left: {
+            dir: "l",
+            cursor: "ew-resize",
+            style: {
+                width: "10px",
+                left: "-5px",
+                top: "10px",
+                bottom: "10px",
+            },
+        },
+        right: {
+            dir: "r",
+            cursor: "ew-resize",
+            style: {
+                width: "10px",
+                right: "-5px",
+                top: "10px",
+                bottom: "10px",
+            },
+        },
     };
 
     const def = sideDefs[side];
-    if (!def) return; // Guard against invalid side strings
 
-    // 2️⃣ Create and append the single resizer element
-    const div = document.createElement("div");
-    div.className = `resizer edge ${side}`;
-    div.dataset.direction = def.dir;
-    div.style.position = "absolute";
-    div.style.background = "transparent";
-    div.style.zIndex = "10";
-    div.style.cursor = def.cursor;
+    if (!def) {
+        throw new Error(`Invalid resize side: ${side}`);
+    }
 
-    // Apply the specific geometric bounds from the definition
-    Object.assign(div.style, def.style);
-    el.appendChild(div);
+    // Ensure the handle is positioned relative to the element.
+    if (getComputedStyle(el).position === "static") {
+        el.style.position = "relative";
+    }
 
-    // 3️⃣ Dragging and Math calculations
-    let startX, startY, startWidth, startHeight, startLeft, startTop;
+    // Create the resize handle.
+    const handle = document.createElement("div");
+    handle.className = `resizer edge ${side}`;
+    handle.dataset.direction = def.dir;
 
-    div.addEventListener("mousedown", resizeMouseDown);
+    Object.assign(handle.style, {
+        position: "absolute",
+        background: "transparent",
+        zIndex: "10",
+        cursor: def.cursor,
+        touchAction: "none",
+    });
+
+    Object.assign(handle.style, def.style);
+    el.appendChild(handle);
+
+    let startX, startY;
+    let startWidth, startHeight;
+    let startLeft, startTop;
+    let previousUserSelect = "";
+
+    handle.addEventListener("mousedown", resizeMouseDown);
 
     function resizeMouseDown(e) {
+        if (e.button !== 0) return;
+
         e.preventDefault();
+
         const rect = el.getBoundingClientRect();
+        const computed = getComputedStyle(el);
 
         startX = e.clientX;
         startY = e.clientY;
         startWidth = rect.width;
         startHeight = rect.height;
-        startLeft = rect.left;
-        startTop = rect.top;
+
+        // CSS offsets, not viewport coordinates.
+        startLeft = parseFloat(computed.left) || 0;
+        startTop = parseFloat(computed.top) || 0;
+
+        previousUserSelect = document.body.style.userSelect;
+
+        document.body.style.userSelect = "none";
+        el.classList.add("resizing");
 
         document.addEventListener("mousemove", elementResize);
         document.addEventListener("mouseup", closeResizeElement);
@@ -1369,48 +1424,54 @@ function makeSideResizable(el, side = "right", options = {}) {
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
 
-        let newWidth = startWidth;
-        let newHeight = startHeight;
-        let newLeft = startLeft;
-        let newTop = startTop;
+        switch (side) {
+            case "right": {
+                // Change width ONLY. Preserve height and position.
+                const width = Math.max(MIN_WIDTH, startWidth + dx);
 
-        // Apply adjustments only for the chosen side
-        if (side === "right") {
-            newWidth = startWidth + dx;
-        }
-        if (side === "left") {
-            newWidth = startWidth - dx;
-            newLeft = startLeft + dx;
-        }
-        if (side === "bottom") {
-            newHeight = startHeight + dy;
-        }
-        if (side === "top") {
-            newHeight = startHeight - dy;
-            newTop = startTop + dy;
-        }
+                el.style.width = `${width}px`;
+                break;
+            }
 
-        // Min dimensions and position layout preservation
-        if (newWidth < MIN_WIDTH) {
-            newWidth = MIN_WIDTH;
-            if (side === "left") newLeft = startLeft + startWidth - MIN_WIDTH;
-        }
-        if (newHeight < MIN_HEIGHT) {
-            newHeight = MIN_HEIGHT;
-            if (side === "top") newTop = startTop + startHeight - MIN_HEIGHT;
-        }
+            case "left": {
+                const width = Math.max(MIN_WIDTH, startWidth - dx);
 
-        // Apply styles to element
-        el.style.width = newWidth + "px";
-        el.style.height = newHeight + "px";
-        el.style.left = newLeft + "px";
-        el.style.top = newTop + "px";
+                el.style.width = `${width}px`;
+                el.style.left = `${startLeft + startWidth - width}px`;
+                break;
+            }
+
+            case "bottom": {
+                const height = Math.max(MIN_HEIGHT, startHeight + dy);
+
+                el.style.height = `${height}px`;
+                break;
+            }
+
+            case "top": {
+                const height = Math.max(MIN_HEIGHT, startHeight - dy);
+
+                el.style.height = `${height}px`;
+                el.style.top = `${startTop + startHeight - height}px`;
+                break;
+            }
+        }
     }
 
     function closeResizeElement() {
         document.removeEventListener("mousemove", elementResize);
         document.removeEventListener("mouseup", closeResizeElement);
+
+        document.body.style.userSelect = previousUserSelect;
+        el.classList.remove("resizing");
     }
+
+    // Allow the caller to remove the handle and active listeners.
+    return function destroy() {
+        closeResizeElement();
+        handle.removeEventListener("mousedown", resizeMouseDown);
+        handle.remove();
+    };
 }
 
 function makeResizable(el, options = {}) {
@@ -1532,13 +1593,28 @@ function makeResizable(el, options = {}) {
 
 //TODO:-----------Text Editor Utility------------------------
 function createArticle(textarea) {
-    const text = textarea.value;
-    textarea.value = text
-        .trim()
-        .replace(/\r?\n+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .replace(/❗/g, "\n\n");
+    // Something selected: replace all occurrences
+    saveUndoState(textarea);
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+
+    const output = (text) =>
+        text
+            .trim()
+            .replace(/\r?\n+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .replace(/❗/g, "\n\n");
+
+    if (start === end) {
+        textarea.value = output(textarea.value);
+    } else {
+        const before = textarea.value.slice(0, start);
+        const selected = textarea.value.slice(start, end);
+        const after = textarea.value.slice(end);
+        textarea.value = before + output(selected) + after;
+    }
 }
 
 function joinText(text, lineEnd = null) {
@@ -1575,18 +1651,84 @@ function undoLastAction(textarea) {
 function findAndReplace(textarea, replaceItem) {
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
+    const content = textarea.value;
 
-    // Nothing selected
-    if (start === end) return;
+    const newLine = document.getElementById("add-new-line").checked;
+    let repetition = null;
 
-    // Save state before modification
+    if (replaceItem.includes("❗")) {
+        repetition = parseInt(replaceItem.split("❗")[1]);
+        replaceItem = replaceItem.split("❗")[0];
+    }
+
+    // Nothing selected: prefix lines from the cursor onward
+    if (start === end) {
+        saveUndoState(textarea);
+
+        let counter = 0;
+        const numSequence = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"];
+        const letterSequence = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+        const before = content.slice(0, start);
+        const after = content.slice(start);
+
+        const createNewLineSeqence = (sequence) => {
+            let seq = "";
+            for (let i = 0; i < (repetition || 1); i++) seq += `${sequence[counter++ % sequence.length]}\n`;
+            return seq.trimEnd();
+        };
+
+        if (replaceItem.includes("🔢")) {
+            let afterText = newLine
+                ? createNewLineSeqence(numSequence) + after
+                : after.replace(/^/gm, () => {
+                      const symbol = numSequence[counter];
+                      if (repetition && counter >= repetition) return "";
+                      counter++;
+                      if (counter === numSequence.length) counter = 0;
+                      return symbol;
+                  });
+            textarea.value = before + afterText;
+        } else if (replaceItem === "1") {
+            let afterText = newLine
+                ? createNewLineSeqence(Array.from({ length: repetition || 1 }, (_, i) => `${i + 1}. `)) + after
+                : after.replace(/^/gm, () => {
+                      if (repetition && counter >= repetition) return "";
+                      return `${++counter}. `;
+                  });
+            textarea.value = before + afterText;
+        } else if (replaceItem === "a") {
+            textarea.value = before + after.replace(/^/gm, () => `${letterSequence[counter++ % letterSequence.length]}). `);
+        } else {
+            let afterText = newLine
+                ? `${replaceItem}\n`.repeat(repetition || 1).trimEnd() + after
+                : after.replace(/^/gm, () => {
+                      if (repetition && counter >= repetition) return "";
+                      counter++;
+                      return replaceItem;
+                  });
+            textarea.value = before + afterText;
+        }
+
+        textarea.focus();
+        textarea.setSelectionRange(start, start);
+        return;
+    }
+
+    // Something selected: replace all occurrences
     saveUndoState(textarea);
 
-    const content = textarea.value;
     const findItem = content.slice(start, end);
 
-    // Replace all occurrences
-    textarea.value = content.split(findItem).join(replaceItem);
+    let startQuote = `"`;
+    let endQuote = `"`;
+    if (replaceItem.includes("🟩")) {
+        [startQuote, endQuote] = replaceItem.split("🟩");
+        const before = content.slice(0, start);
+        const middle = `${startQuote}${content.slice(start, end)}${endQuote}`;
+        const after = content.slice(end);
+        textarea.value = before + middle + after;
+    } else textarea.value = content.split(findItem).join(`${replaceItem}\n`.repeat(repetition || 1).trimEnd());
 
     textarea.focus();
 }
