@@ -39,6 +39,7 @@ if (!document.getElementById("stickyNote")) {
             <button class="menu-btn" title="insert html">HTML</button>
             <button class="menu-btn" title="Options">⚙️</button>
             <button class="menu-btn" id="openMarkdownViewer" title="Markdown Viewer">🪶</button>
+            <button class="menu-btn" id="openFormattedTextViewer" title="Formatted Text Viewer">✈︎</button>
             <div class="editor-setup">
                 <select id="changeNoteFont">
                     <option value="Arial">Arial</option>
@@ -46,8 +47,8 @@ if (!document.getElementById("stickyNote")) {
                     <option value="Roboto Slab">Roboto slab</option>
                     <option value="Tahoma">Tahoma</option>
                     <option value="Open Sans">Open sans</option>
-                    <option value="Product Sans">Product sans</option>
-                    <option value="Anthropic Sans Display" selected>Anthropic Sans</option>
+                    <option value="Product Sans Light">Product sans</option>
+                    <option value="Anthropic Sans Display Light" selected>Anthropic Sans</option>
                     <option value="Nunito Sans">Nunito Sans</option>
                     <option value="Nunito">Nunito</option>
                     <option value="BBC Reith Sans">ReithSans</option>
@@ -181,6 +182,8 @@ if (!document.getElementById("stickyNote")) {
 
     selectNoteFont.addEventListener("input", (e) => {
         textarea.style.fontFamily = e.target.value;
+        const formattedTextViewer = document.getElementById("formattedTextViewer");
+        if (formattedTextViewer) formattedTextViewer.querySelector("#formattedContent").style.fontFamily = e.target.value;
     });
 
     //TODO:---------- status bar------------------
@@ -975,6 +978,120 @@ if (!document.getElementById("stickyNote")) {
         }
     };
 
+    //TODO:-------------Formatted viewer---------------
+    document.getElementById("openFormattedTextViewer").onclick = () => {
+        // Remove existing viewer if already open
+        const existing = document.getElementById("formattedTextViewer");
+        if (existing) return;
+
+        // Create formatted text viewer window
+        const formattedTextViewer = document.createElement("div");
+        formattedTextViewer.id = "formattedTextViewer";
+        formattedTextViewer.className = "format-viewer";
+        formattedTextViewer.innerHTML = `
+                <div class="title-bar">
+                    <div class="title">✈︎ Format Viewer</div>
+                    <div>
+                        <button id="maximizeFormatViewer" class="btn">◻</button>
+                        <button id="minimizeFormatViewer" class="btn">―</button>
+                        <button id="closeFormatViewer" class="btn">✖</button>
+                    </div>
+                </div>
+                <div id="formattedContent" class="format-content" style="white-space: pre-wrap;"></div>
+                <div class="format-footer">
+                    <div class="nav">
+                        <button data-nav="top">⏫</button>
+                        <button data-nav="bottom">⏬</button>
+                    </div>
+                    <div class="text-size-controls">
+                        <input type="color" id="formatTextColor" value="#000000" title="Change text color"/>
+                        <button id="increaseFormatTextSize" title="Increase font size">➕</button>
+                        <button id="decreaseFormatTextSize" title="Decrease font size">➖</button>
+                        <input type="color" id="formatBGcolor" value="#ffffff" title="Change background"/>
+                    </div>
+                    <div>
+                        <button id="placeLeftBtn" title="Move left">⬅️</button>
+                        <button id="placeRightBtn" title="Move right">➡️</button>
+                        <button id="placeTopLeftBtn" title="Move top left">↖️</button>
+                        <button id="placeTopRightBtn" title="Move top right">↗️</button>
+                        <button id="placeBottomLeftBtn" title="Move bottom left">↙️</button>
+                        <button id="placeBottomRightBtn" title="Move bottom right">↘️</button>
+                    </div>
+                </div>
+            `;
+        document.body.appendChild(formattedTextViewer);
+        makeDraggable(formattedTextViewer);
+        makeResizable(formattedTextViewer);
+        attachScrollNavigation(formattedTextViewer, { contentSelector: "#formattedContent" });
+
+        // Format text
+        const contentDiv = formattedTextViewer.querySelector("#formattedContent");
+        contentDiv.innerHTML = simulateTextViewer(textarea.value);
+
+        // Live update
+        textarea.addEventListener("input", () => {
+            contentDiv.innerHTML = simulateTextViewer(textarea.value);
+        });
+
+        formattedTextViewer.querySelector("#closeFormatViewer").onclick = () => formattedTextViewer.remove();
+        formattedTextViewer.querySelector("#maximizeFormatViewer").onclick = max_btn_fn;
+        formattedTextViewer.querySelector("#minimizeFormatViewer").onclick = min_btn_fn;
+        formattedTextViewer.querySelector("#placeLeftBtn").onclick = () => resizeLeftHalf(formattedTextViewer);
+        formattedTextViewer.querySelector("#placeTopLeftBtn").onclick = () => resizeTopLeft(formattedTextViewer);
+        formattedTextViewer.querySelector("#placeRightBtn").onclick = () => resizeRightHalf(formattedTextViewer);
+        formattedTextViewer.querySelector("#placeTopRightBtn").onclick = () => resizeTopRight(formattedTextViewer);
+        formattedTextViewer.querySelector("#placeBottomLeftBtn").onclick = () => resizeBottomLeft(formattedTextViewer);
+        formattedTextViewer.querySelector("#placeBottomRightBtn").onclick = () => resizeBottomRight(formattedTextViewer);
+
+        formattedTextViewer.querySelector("#formatTextColor").oninput = (e) => (contentDiv.style.color = e.target.value);
+        formattedTextViewer.querySelector("#formatBGcolor").oninput = (e) => (contentDiv.style.background = e.target.value);
+
+        formattedTextViewer.querySelector("#increaseFormatTextSize").onclick = (e) => {
+            const currentSize = parseInt(window.getComputedStyle(contentDiv).fontSize);
+            contentDiv.style.fontSize = currentSize + 2 + "px";
+        };
+
+        formattedTextViewer.querySelector("#decreaseFormatTextSize").onclick = (e) => {
+            const currentSize = parseInt(window.getComputedStyle(contentDiv).fontSize);
+            contentDiv.style.fontSize = currentSize - 2 + "px";
+        };
+
+        function max_btn_fn() {
+            formattedTextViewer.dataset.prevLeft = formattedTextViewer.style.left;
+            formattedTextViewer.dataset.prevTop = formattedTextViewer.style.top;
+            formattedTextViewer.dataset.prevWidth = formattedTextViewer.style.width;
+            formattedTextViewer.dataset.prevHeight = formattedTextViewer.style.height;
+
+            formattedTextViewer.style.left = "0px";
+            formattedTextViewer.style.top = "0px";
+            formattedTextViewer.style.width = window.innerWidth + "px";
+            formattedTextViewer.style.height = window.innerHeight + "px";
+        }
+        function min_btn_fn() {
+            const content = formattedTextViewer.querySelector("#formattedContent");
+
+            if (formattedTextViewer.classList.contains("minimized")) {
+                // Restore
+                formattedTextViewer.classList.remove("minimized");
+                content.style.display = "block";
+                formattedTextViewer.style.height = formattedTextViewer.dataset.prevHeight || "400px";
+            } else {
+                // Minimize
+                formattedTextViewer.classList.add("minimized");
+                formattedTextViewer.dataset.prevHeight = formattedTextViewer.style.height;
+                content.style.display = "none";
+                formattedTextViewer.style.height = "43px"; // title bar height
+            }
+        }
+        function simulateTextViewer(textContent) {
+            // const lines = textContent.split("\n");
+            // const formattedText = lines.reduce((total_string, currentLine) => `${total_string}${formatText(currentLine)}<br>`, "");
+            // return formattedText;
+
+            return formatText(textContent);
+        }
+    };
+
     //TODO:-------------Options---------------
     // Create options menu
     const optionsBtn = document.querySelector('.menu-btn[title="Options"]');
@@ -1025,7 +1142,8 @@ if (!document.getElementById("stickyNote")) {
     optionsMenu.querySelector('button[title="wrap line"]').onclick = wrapLine;
     optionsMenu.querySelector('button[title="join line"]').onclick = () => joinSelectedLines(textarea);
     document.getElementById("status-bar").querySelector('button[title="join line with semi-colon"]').onclick = () => joinSelectedLines(textarea, ";");
-    document.getElementById("status-bar").querySelector('button[title="merge lines"]').onclick = () => joinSelectedLines(textarea);
+    document.getElementById("status-bar").querySelector('button[title="merge lines"]').onclick = () =>
+        joinSelectedLines(textarea, document.getElementById("replaceInput").value || null);
     document.getElementById("status-bar").querySelector('button[title="Create an article"]').onclick = () => createArticle(textarea);
     document.getElementById("status-bar").querySelector('button[title="Find and Replace"]').onclick = () => {
         const replaceItem = document.getElementById("replaceInput").value;
@@ -1092,12 +1210,12 @@ if (!document.getElementById("stickyNote")) {
                 suggestedName: getUniqueFileName(),
                 types: [
                     {
-                        description: "Markdown File",
-                        accept: { "text/markdown": [".md"] },
-                    },
-                    {
                         description: "Text File",
                         accept: { "text/plain": [".txt"] },
+                    },
+                    {
+                        description: "Markdown File",
+                        accept: { "text/markdown": [".md"] },
                     },
                 ],
             });

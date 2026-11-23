@@ -820,11 +820,20 @@ if (!document.getElementById("frameShiftPlayer")) {
                     },
                 ],
             });
-
             const writable = await handle.createWritable();
             await writable.write(csv);
             await writable.close();
             alert("✅ Bookmarks exported successfully!");
+
+            // const blob = new Blob([csv], { type: "text/csv" });
+            // const url = URL.createObjectURL(blob);
+            // const a = document.createElement("a");
+            // a.href = url;
+            // a.download = `${currentFileBaseName}__bookmarks.csv`;
+            // document.body.appendChild(a);
+            // a.click();
+            // a.remove();
+            // URL.revokeObjectURL(url);
         } catch (err) {
             if (err.name !== "AbortError") console.error(err);
             // User canceled, do nothing
@@ -1684,6 +1693,7 @@ if (!document.getElementById("frameShiftPlayer")) {
         });
 
         const csv = lines.join("\n");
+        console.log(csv);
         try {
             const handle = await window.showSaveFilePicker({
                 suggestedName: `${currentFileBaseName || "clips"}__clips.csv`,
@@ -1694,11 +1704,22 @@ if (!document.getElementById("frameShiftPlayer")) {
                     },
                 ],
             });
+            console.log(handle);
 
             const writable = await handle.createWritable();
             await writable.write(csv);
             await writable.close();
             alert("✅ Clip timestamps exported successfully!");
+            // const blob = new Blob([csv], { type: "text/csv" });
+            // const url = URL.createObjectURL(blob);
+            // const a = document.createElement("a");
+            // a.href = url;
+            // a.download = `${currentFileBaseName || "clips"}__clips.csv`;
+            // document.body.appendChild(a);
+            // a.click();
+            // a.remove();
+            // URL.revokeObjectURL(url);
+            // alert("✅ Clip timestamps exported successfully!");
         } catch (err) {
             if (err.name !== "AbortError") console.error(err);
             // User canceled, do nothing

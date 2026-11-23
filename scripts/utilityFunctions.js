@@ -561,6 +561,50 @@ async function saveCanvasImage(canvasId, defaultName = "canvas", background = "#
     // Return the raw name string back to the application
     return nameWithoutExtension;
 }
+// async function saveCanvasImage(canvasId, defaultName = "canvas", background = "#ffffff", defaultFormat = "png", quality = 1) {
+//     const canvas = document.getElementById(canvasId);
+//     if (!canvas) throw new Error("Canvas not found");
+
+//     // 1. Create offscreen canvas with solid background
+//     const exportCanvas = document.createElement("canvas");
+//     exportCanvas.width = canvas.width;
+//     exportCanvas.height = canvas.height;
+//     const ctx = exportCanvas.getContext("2d");
+//     ctx.fillStyle = background;
+//     ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+//     ctx.drawImage(canvas, 0, 0);
+
+//     // 2. Resolve format
+//     const mimeMap = {
+//         png: "image/png",
+//         jpg: "image/jpeg",
+//         jpeg: "image/jpeg",
+//         webp: "image/webp",
+//     };
+//     const ext = String(defaultFormat).toLowerCase();
+//     const mime = mimeMap[ext] || "image/png";
+//     const finalExt = mimeMap[ext] ? ext : "png";
+
+//     // 3. Clean file name (remove illegal characters)
+//     const nameWithoutExtension = String(defaultName).replace(/[\\/:*?"<>|]/g, "-");
+
+//     // 4. Encode image
+//     const blob = await new Promise((res) => exportCanvas.toBlob(res, mime, quality));
+//     if (!blob) throw new Error("Failed to encode image");
+
+//     // 5. Download directly
+//     const url = URL.createObjectURL(blob);
+//     const a = document.createElement("a");
+//     a.href = url;
+//     a.download = `${nameWithoutExtension}.${finalExt}`;
+//     document.body.appendChild(a);
+//     a.click();
+//     a.remove();
+//     setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+//     // Return the name without extension, as before
+//     return nameWithoutExtension;
+// }
 
 //**TODO:-------- Paste Image on canvas ----------- */
 
@@ -980,16 +1024,15 @@ function getColorBand(a = 0.2) {
     return rgbaColors;
 }
 
-const additionalColors = [
-    "#FDE68A", // Pastel Cream
-    "#BAE6FD", // Soft Sky Blue
-    "#DDD6FE", // Soft Lavender
-    "#FBCFE8", // Soft Pink
-    "#C6F6D5", // Pastel Mint
-    "#78716C", // Neutral Slate Gray
-];
-
 function colorList() {
+    const additionalColors = [
+        "#FDE68A", // Pastel Cream
+        "#BAE6FD", // Soft Sky Blue
+        "#DDD6FE", // Soft Lavender
+        "#FBCFE8", // Soft Pink
+        "#C6F6D5", // Pastel Mint
+        "#78716C", // Neutral Slate Gray
+    ];
     const colors = [
         "#9A3412", // Terracotta
         "#964B00",
@@ -1277,12 +1320,12 @@ function loadStickyNoteShortcuts() {
         { "boxed-line": "+---------------------------------+" },
         {
             "HTML-list": `<ul style="list-style-type: '➜ '; padding-left: 50px; color: darkblue; font-size: 25px; font-weight: bold">
-    <li>list one</li>
-    <li>list two</li>
-    <li>list three</li>
-    <li>list four</li>
-    <li>list five</li>
-</ul>`,
+                                <li>list one</li>
+                                <li>list two</li>
+                                <li>list three</li>
+                                <li>list four</li>
+                                <li>list five</li>
+                            </ul>`,
         },
         {
             WordDefinition: `<span style='display:block;'><span style='font-weight:bold; color:maroon;'>🪰 word ➜ </span>definition</span>`,
@@ -1777,7 +1820,7 @@ async function joinSelectedLines(textarea, lineEnd = null) {
         await navigator.clipboard.writeText(joined);
     }
 
-    textarea.focus();
+    // textarea.focus();
 }
 
 //**----- Cut Copy Paste & Delete ------
@@ -1887,4 +1930,70 @@ async function exportText(content) {
     } catch (err) {
         if (err.name !== "AbortError") console.error(err);
     }
+}
+
+function formatText(text, colorIndex = 14) {
+    const colors = [
+        "#FF0000", // 0
+        "#990033", // 1
+        "#ff0066", // 2
+        "#e63804", // 3
+        "#B37400", // 4
+        "#5fb503", // 5
+        "#009c1a", // 6
+        "#0000FF", // 7
+        "#0404bb", // 8
+        "#d303d3", // 9
+        "#FF69B4", // 10
+        "#E97451", // 11
+        "#9400D3", // 12
+        "#4B0082", // 13
+        "#6600ff", // 14
+        "#e48f05", // 15
+        "#04cab6", // 16
+        "#f53928", // 17
+        "#151201", // 18
+        "#512d01", // 19
+        "#e8474a", // 20
+    ];
+
+    // Regex matches: optional color digits, optional [modifiers] separated by slashes, and *content*
+    const regex = /(\d+)?(?:\[([^\]]+)\])?\*(.*?)\*/g;
+
+    const highlightedText = text.replace(regex, (match, colorNum, modifiersString, content) => {
+        // Determine color
+        const i = colorNum ? Number(colorNum) : colorIndex;
+        const colorClass = colors[i] || colors[colorIndex];
+
+        // Default styles
+        let fontWeight = "600";
+        let fontStyle = "normal";
+        let textDecoration = "none";
+        let borderBottom = "none";
+
+        let fontWeights = ["200", "300", "400", "500", "600", "700", "800", "900"];
+
+        // Process merged modifiers if they exist
+        if (modifiersString) {
+            const modifiers = modifiersString.split("/");
+            modifiers.forEach((mod) => {
+                const cleanMod = mod.trim();
+                if (cleanMod === "b") {
+                    fontWeight = "800";
+                } else if (fontWeights.includes(cleanMod)) {
+                    fontWeight = cleanMod;
+                } else if (cleanMod === "i") {
+                    fontStyle = "italic";
+                } else if (cleanMod === "u") {
+                    textDecoration = "underline";
+                } else if (cleanMod === "bb") {
+                    borderBottom = `2px solid ${colorClass}`;
+                }
+            });
+        }
+
+        return `<span style="font-weight: ${fontWeight}; font-style: ${fontStyle}; text-decoration: ${textDecoration}; border-bottom: ${borderBottom}; color: ${colorClass};">${content.trim()}</span>`;
+    });
+
+    return highlightedText;
 }

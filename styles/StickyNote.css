@@ -83,6 +83,7 @@
     gap: 5px;
 }
 
+.format-footer .text-size-controls button,
 #status-bar .text-size-controls button {
     background: transparent;
     border-radius: 50%;
@@ -140,10 +141,11 @@
     width: 100%;
     flex: 1;
     border: none;
-    background: transparent;
+    /* background: transparent; */
+    background: #fff4f2;
     resize: none;
     outline: none;
-    font-family: "Anthropic Sans Display", "Segoe UI", Tahoma, sans-serif;
+    font-family: "Anthropic Sans Display Light", "Segoe UI", Tahoma, sans-serif;
     font-size: 20px;
     padding: 10px;
     box-sizing: border-box;
@@ -349,6 +351,7 @@
 }
 
 /*TODO: Markdown Viewer Window */
+.format-viewer,
 .markdown-viewer {
     position: fixed;
     top: 120px;
@@ -369,6 +372,7 @@
 }
 
 /* Title Bar */
+.format-viewer .title-bar,
 .markdown-viewer .title-bar {
     background: #ffe97f;
     padding: 6px 10px;
@@ -381,10 +385,44 @@
     border-top-right-radius: 8px;
 }
 
+.format-viewer .title-bar {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.format-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #ffe97f;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    padding: 0 5px;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.format-footer div {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+}
+
+.format-footer button {
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.format-viewer .title,
 .markdown-viewer .title {
     font-size: 15px;
 }
 
+.format-viewer .btn,
 .markdown-viewer .btn {
     background: transparent;
     border: 1px solid #f8d420;
@@ -417,11 +455,13 @@
     cursor: pointer;
 }
 
+.format-viewer .btn:hover,
 .markdown-viewer .btn:hover {
     transform: scale(1.2);
 }
 
 /* Content Area */
+.format-viewer .format-content,
 .markdown-viewer .markdown-content {
     flex: 1;
     padding: 10px 12px;
@@ -847,6 +887,8 @@ input[type="color"].preset {
 }
 
 /* Color input */
+#formatTextColor,
+#formatBGcolor,
 #bgcolor,
 #txtcolor {
     background: none;
