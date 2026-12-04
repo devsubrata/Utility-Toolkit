@@ -21,7 +21,9 @@ document.getElementById("openPlayer").addEventListener("click", () => injectScri
 document.getElementById("frameShiftPlayer").addEventListener("click", () => {
     injectScript("scripts/FrameShiftPlayer.js");
 });
-document.getElementById("openYoutubePlayer").addEventListener("click", () => injectScript("scripts/YoutubePlayer.js"));
+document
+    .getElementById("openYoutubePlayer")
+    .addEventListener("click", () => injectScript("scripts/YoutubePlayer.js", "scripts/libs/bookmarks.js", "scripts/libs/yt_playlist.js"));
 document.getElementById("openScriptScroller").addEventListener("click", () => injectScript("scripts/ScriptScroller.js"));
 document.getElementById("openToDoList").addEventListener("click", () => injectScript("scripts/ToDoList.js"));
 document

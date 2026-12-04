@@ -1,4 +1,27 @@
 {
+    "📻 News Channels": [
+        { "BBC News": "UC16niRr50-MSBwiO3YDb3RA" },
+        { "Sky News": "UCoMdktPbSTixAyNGwb-UYkQ" },
+        { "Channel 4 News": "UCTrQ7HXWRRxr7OsOtodr2_w" },
+        { "CNN": "UCupvZG-5ko_eiXAupbDfxWw" },
+        { "NBC News": "UCeY0bbntWzzVIaj2z3QigXg" },
+        { "ABC News": "UCBi2mrWuNuyYy4gbM6fU18Q" },
+        { "PBS NewsHour": "UC6ZFN9Tx6xh-skXCuRHCDpQ" },
+        { "CBC News": "UCuFFtHWoLl5fauMMD5Ww2jA" },
+        { "Global News": "UChLtXXpo4Ge1ReTEboVvTDg" },
+        { "ABC News In-depth": "UCxcrzzhQDj5zKJbXfIscCtg" },
+        { "ABC News (Australia)": "UCVgO39Bk5sMo66-6o6Spn6Q" },
+        { "7NEWS Australia": "UC5T7D-Dh1eDGtsAFCuwv_Sw" },
+        { "SBS News": "UCuuTCooIMbBFHNbPcSS70uw" }
+    ],
+    "🗞️ News Papers": [
+        { "The Wall Street Journal": "UCK7tptUDHh-RYDsdxO1-5QQ" },
+        { "The New York Times": "UCqnbDFdCpuN8CMEg0VuEBqA" },
+        { "Washington Post": "UCHd62-u_v4DvJ8TCFtpi4GA" },
+        { "The Guardian": "UCHpw8xwDNhU9gdohEcJu4aA" },
+        { "The New Yorker": "UCsD-Qms-AkXDrsU962OicLw" },
+        { "The Atlantic": "UCK0z0_5uL7mb9IjntOKi5XQ" }
+    ],
     "📚 ESL English": [
         { "English Speaking Success": "UCiVm8XcbwS8-pcDEa5lFXIA" },
         { "EnglishClass101.com": "UCeTVoczn9NOZA9blls3YgUg" },
@@ -48,21 +71,6 @@
         { "Wendover Productions": "UC9RM-iSvTu1uPJb8X5yp3EQ" },
         { "CrashCourse": "UCX6b17PVsYBQ0ip5gyeme-Q" },
         { "PBS": "UCgyeJxD05YnoDquRMNBfBqw" }
-    ],
-    "📻 News Channels": [
-        { "BBC News": "UC16niRr50-MSBwiO3YDb3RA" },
-        { "Sky News": "UCoMdktPbSTixAyNGwb-UYkQ" },
-        { "Channel 4 News": "UCTrQ7HXWRRxr7OsOtodr2_w" },
-        { "CNN": "UCupvZG-5ko_eiXAupbDfxWw" },
-        { "NBC News": "UCeY0bbntWzzVIaj2z3QigXg" },
-        { "ABC News": "UCBi2mrWuNuyYy4gbM6fU18Q" },
-        { "PBS NewsHour": "UC6ZFN9Tx6xh-skXCuRHCDpQ" },
-        { "CBC News": "UCuFFtHWoLl5fauMMD5Ww2jA" },
-        { "Global News": "UChLtXXpo4Ge1ReTEboVvTDg" },
-        { "ABC News In-depth": "UCxcrzzhQDj5zKJbXfIscCtg" },
-        { "ABC News (Australia)": "UCVgO39Bk5sMo66-6o6Spn6Q" },
-        { "7NEWS Australia": "UC5T7D-Dh1eDGtsAFCuwv_Sw" },
-        { "SBS News": "UCuuTCooIMbBFHNbPcSS70uw" }
     ],
     "🎥 Documentaries": [
         { "National Geographic": "UCpVm7bg6pXKo1Pr6k5kxG9A" },

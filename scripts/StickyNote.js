@@ -24,9 +24,11 @@ if (!document.getElementById("stickyNote")) {
                 <button id="placeStnTopRightBtn" title="Move top right">↗️</button>
                 <button id="placeStnBottomLeftBtn" title="Move bottom left">↙️</button>
                 <button id="placeStnBottomRightBtn" title="Move bottom right">↘️</button>
+                <button id="toggleArrangeDisplayBtn" title="Arrange text editor and formatted view">🔄</button>
             </div>
             <div class="buttons">
                 <button id="minBtn">—</button>
+                <button id="toggleMinimizeLastStateBtn">☀</button>
                 <button id="closeBtn">❌</button>
             </div>
         </div>
@@ -41,20 +43,38 @@ if (!document.getElementById("stickyNote")) {
             <button class="menu-btn" id="openMarkdownViewer" title="Markdown Viewer">🪶</button>
             <button class="menu-btn" id="openFormattedTextViewer" title="Formatted Text Viewer">✈︎</button>
             <div class="editor-setup">
-                <select id="changeNoteFont">
+                <select id="changeNoteFont" title="Change note font">
                     <option value="Arial">Arial</option>
                     <option value="Inter">Inter</option>
                     <option value="Roboto Slab">Roboto slab</option>
                     <option value="Tahoma">Tahoma</option>
                     <option value="Open Sans">Open sans</option>
-                    <option value="Product Sans Light">Product sans</option>
-                    <option value="Anthropic Sans Display Light" selected>Anthropic Sans</option>
+                    <option value="Product Sans" selected>Product sans</option>
+                    <option value="Anthropic Sans Display">Anthropic Sans</option>
                     <option value="Nunito Sans">Nunito Sans</option>
                     <option value="Nunito">Nunito</option>
                     <option value="BBC Reith Sans">ReithSans</option>
                 </select>
+                    <select id="changeNoteFontWeight2" title="Change note font weight">
+                    <option value="Light">Light</option>
+                    <option value="Regular" selected>Regular</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Bold">Bold</option>
+                </select>
+                <select id="changeNoteFontWeight" title="Change note font weight">
+                    <option value="Normal">Normal</option>
+                    <option value="100">100</option>
+                    <option value="200">200</option>
+                    <option value="300">300</option>
+                    <option value="400">400</option>
+                    <option value="500">500</option>
+                    <option value="600">600</option>
+                    <option value="700">700</option>
+                    <option value="800">800</option>
+                    <option value="900">900</option>
+                </select>
             </div>
-            <div class="example square picker-container">
+            <div class="example square picker-container" hidden>
                 <input title="Change note background" type="text" id="picker" class="coloris instance1" value="#6601ff">
             </div>
         </div>
@@ -103,6 +123,46 @@ if (!document.getElementById("stickyNote")) {
     stn.querySelector("#placeStnTopRightBtn").onclick = () => resizeTopRight(stn);
     stn.querySelector("#placeStnBottomLeftBtn").onclick = () => resizeBottomLeft(stn);
     stn.querySelector("#placeStnBottomRightBtn").onclick = () => resizeBottomRight(stn);
+
+    //* Move both text editor and formatted text viewer in a cycle through predefined positions
+    stn.querySelector("#toggleArrangeDisplayBtn").onclick = () => toggleArrangeDisplay();
+
+    const positionVariables = [
+        { width: 1800, height: 350, left: 0, Stop: window.innerHeight - 350, Ftop: window.innerHeight - 705 },
+        { width: window.innerWidth / 2, height: window.innerHeight / 2, left: 0, Stop: window.innerHeight / 2, Ftop: 0 },
+        { width: window.innerWidth / 2, height: window.innerHeight / 2, left: window.innerWidth / 2, Stop: window.innerHeight / 2, Ftop: 0 },
+        { width: 710, height: 310, left: 0, Stop: 310, Ftop: 0 },
+        { width: 710, height: 310, left: 0, Stop: window.innerHeight - 310, Ftop: window.innerHeight - 625 },
+        { width: 710, height: 310, left: window.innerWidth - 710, Stop: 310, Ftop: 0 },
+        { width: 710, height: 310, left: window.innerWidth - 710, Stop: window.innerHeight - 310, Ftop: window.innerHeight - 625 },
+    ];
+
+    function createCounter(maxCount) {
+        let count = 0;
+        return function () {
+            const current = count;
+            count = (count + 1) % maxCount;
+            return current;
+        };
+    }
+    const setIndex = createCounter(positionVariables.length);
+
+    function toggleArrangeDisplay() {
+        const formattedTextViewer = document.getElementById("formattedTextViewer");
+        if (!formattedTextViewer) return;
+
+        const position = positionVariables[setIndex()];
+
+        stn.style.top = position.Stop + "px";
+        stn.style.left = position.left + "px";
+        stn.style.width = position.width + "px";
+        stn.style.height = position.height + "px";
+
+        formattedTextViewer.style.top = position.Ftop + "px";
+        formattedTextViewer.style.left = position.left + "px";
+        formattedTextViewer.style.width = position.width + "px";
+        formattedTextViewer.style.height = position.height + "px";
+    }
 
     //*------Color Picker-------------------
 
@@ -179,12 +239,24 @@ if (!document.getElementById("stickyNote")) {
     const addMenuBtn = document.querySelector('.menu-btn[title="Add new notes"]'); // ➕ button
     const listMenuBtn = document.querySelector('.menu-btn[title="Display list of notes"]'); // 🗒️ button
     const selectNoteFont = document.getElementById("changeNoteFont");
+    const selectNoteFontWeight = document.getElementById("changeNoteFontWeight");
+    const selectNoteFontWeight2 = document.getElementById("changeNoteFontWeight2");
 
-    selectNoteFont.addEventListener("input", (e) => {
-        textarea.style.fontFamily = e.target.value;
+    function applyFontAndWeight() {
+        const compositeFontFamily = `${selectNoteFont.value} ${selectNoteFontWeight2.value}`;
+        textarea.style.fontFamily = compositeFontFamily;
+        textarea.style.fontWeight = selectNoteFontWeight.value;
+
         const formattedTextViewer = document.getElementById("formattedTextViewer");
-        if (formattedTextViewer) formattedTextViewer.querySelector("#formattedContent").style.fontFamily = e.target.value;
-    });
+        if (formattedTextViewer) {
+            formattedTextViewer.querySelector("#formattedContent").style.fontFamily = compositeFontFamily;
+            formattedTextViewer.querySelector("#formattedContent").style.fontWeight = selectNoteFontWeight.value;
+        }
+    }
+
+    selectNoteFont.addEventListener("input", applyFontAndWeight);
+    selectNoteFontWeight.addEventListener("input", applyFontAndWeight);
+    selectNoteFontWeight2.addEventListener("input", applyFontAndWeight);
 
     //TODO:---------- status bar------------------
     const totalWordsEl = document.getElementById("totalWords");
@@ -540,19 +612,68 @@ if (!document.getElementById("stickyNote")) {
         });
     }
 
+    let lastNoteState = null; // { minimized: boolean, height: number }
+    function saveLastNoteState() {
+        const noteStyle = window.getComputedStyle(note);
+        lastNoteState = {
+            width: parseInt(noteStyle.width),
+            height: parseInt(noteStyle.height),
+            top: parseInt(noteStyle.top),
+            left: parseInt(noteStyle.left),
+        };
+    }
+    saveLastNoteState();
+
     /* Minimize main note button (stores prevHeight and toggles) */
-    minBtn.addEventListener("click", () => {
+    minBtn.onclick = () => {
         if (textarea.style.display === "none") {
             textarea.style.display = "block";
-            note.style.height = prevHeight + "px";
+            note.style.height = lastNoteState.height + "px";
             note.style.resize = "both";
         } else {
-            prevHeight = note.offsetHeight;
+            // saveLastNoteState();
             textarea.style.display = "none";
             note.style.height = "45px";
             note.style.resize = "none";
         }
-    });
+    };
+    // minBtn.onclick = () => {
+    //     if (textarea.style.display === "none") {
+    //         textarea.style.display = "block";
+    //         note.style.height = prevHeight + "px";
+    //         note.style.resize = "both";
+    //     } else {
+    //         prevHeight = note.offsetHeight;
+    //         textarea.style.display = "none";
+    //         note.style.height = "45px";
+    //         note.style.resize = "none";
+    //     }
+    // };
+
+    document.getElementById("toggleMinimizeLastStateBtn").onclick = () => {
+        if (!lastNoteState) return;
+        if (
+            textarea.style.display === "none" &&
+            note.style.left === "95px" &&
+            note.style.width === "800px" &&
+            note.style.top === window.innerHeight - 45 + "px"
+        ) {
+            textarea.style.display = "block";
+            note.style.top = lastNoteState.top + "px";
+            note.style.left = lastNoteState.left + "px";
+            note.style.width = lastNoteState.width + "px";
+            note.style.height = lastNoteState.height + "px";
+            note.style.resize = "both";
+        } else {
+            saveLastNoteState();
+            note.style.top = window.innerHeight - 45 + "px";
+            note.style.left = "95px";
+            note.style.width = "800px";
+            note.style.height = "45px";
+            textarea.style.display = "none";
+            note.style.resize = "none";
+        }
+    };
 
     /* Close main note (optional save then remove) */
     closeBtn.addEventListener("click", () => {
@@ -561,6 +682,7 @@ if (!document.getElementById("stickyNote")) {
         document.getElementById("emojiContainer")?.remove();
         document.getElementById("shortcutMenu")?.remove();
         document.getElementById("optionsMenu")?.remove();
+        document.getElementById("formattedTextViewer")?.remove();
 
         const close = () => {
             const list = document.getElementById("notesListWindow");
@@ -1027,6 +1149,14 @@ if (!document.getElementById("stickyNote")) {
         // Format text
         const contentDiv = formattedTextViewer.querySelector("#formattedContent");
         contentDiv.innerHTML = simulateTextViewer(textarea.value);
+        function updateFormatViewerStyle() {
+            const textareaStyles = window.getComputedStyle(textarea);
+            contentDiv.style.fontFamily = textareaStyles.fontFamily;
+            contentDiv.style.fontSize = textareaStyles.fontSize;
+            contentDiv.style.fontWeight = textareaStyles.fontWeight;
+            contentDiv.style.lineHeight = textareaStyles.lineHeight;
+        }
+        updateFormatViewerStyle();
 
         // Live update
         textarea.addEventListener("input", () => {
@@ -1084,10 +1214,6 @@ if (!document.getElementById("stickyNote")) {
             }
         }
         function simulateTextViewer(textContent) {
-            // const lines = textContent.split("\n");
-            // const formattedText = lines.reduce((total_string, currentLine) => `${total_string}${formatText(currentLine)}<br>`, "");
-            // return formattedText;
-
             return formatText(textContent);
         }
     };

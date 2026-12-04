@@ -1773,7 +1773,7 @@ function findAndReplace(textarea, replaceItem) {
         textarea.value = before + middle + after;
     } else textarea.value = content.split(findItem).join(`${replaceItem}\n`.repeat(repetition || 1).trimEnd());
 
-    textarea.focus();
+    // textarea.focus();
 }
 
 async function joinSelectedLines(textarea, lineEnd = null) {

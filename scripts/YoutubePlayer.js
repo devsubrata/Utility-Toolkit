@@ -14,10 +14,24 @@ if (!document.getElementById("openYoutubePlayer")) {
     ytp.classList.add("floating-window");
     ytp.innerHTML = `
         <div class="title-bar">
-            <span class="title">▶ YoutubePlayer</span>
+            <div>
+                <span class="title">▶ YoutubePlayer</span>
+                <div class="more-tools">
+                    <button id="moreOptionYtBtn" tabindex="0" title="More options">☰</button>
+                    <div class="more-menu-div">
+                        <button id="togglePlayList" class="is-off" title="Toggle Playlist">💽</button>
+                        <button id="toggleBookmarks" class="is-off" title="Toggle Bookmarks">🔖</button>
+                        <input id="setForBackTime" type="number" placeholder="5s" min="0" title="Set Forward/Backward time">
+                        <button class="showPlaylistWindowBtn" title="Show playlist window">🎵</button>
+                        <button class="showSearchWindowBtn" title="Show latest upload window">🔎</button>
+                        <button id="stopBtn" title="Stop">⏹️</button>
+                    </div>
+                </div>
+            </div>
             <span class="data-tooltip video-title text-indigo-700"></span>
             <div>
                 <span class="minimize-btn ctrl" title="minimize" style="margin-right: 5px;">—</span>
+                <button id="toggleScreen" title="Toggle Screen">♻️</button>
                 <span class="close-btn ctrl" title="Close">❌</span>
             </div>
         </div>
@@ -26,6 +40,7 @@ if (!document.getElementById("openYoutubePlayer")) {
                 <input id="videoInput" type="text" placeholder="Enter YouTube video ID or URL" />
                 <input type="file" id="scriptInput" accept="image/*" style="display: none" />
                 <button id="load-song">Load</button>
+                <button id="load-script">LoadScript</button>
                 <div id="play-list-container">
                     <button id="showSongsBtn" title="Display Music List">🎵</button>
                     <div id="generatePlaylist">
@@ -40,14 +55,13 @@ if (!document.getElementById("openYoutubePlayer")) {
                         <button id="displayHindiMovieSongs" class="song-list-btn">Hindi Movie Songs</button>
                     </div>
                 </div>
-                <button id="load-script">LoadScript</button>
-                <button id="generalSearchBtn" title="Youtube general search">🔎</button>
                 <button id="channelListBtn" title="Display Channel List">📺</button>
+                <button id="generalSearchBtn" title="Youtube general search">🔎</button>
                 <select id="search-type">
-                    <option value="playlist" selected>By Playlist</option>
-                    <option value="upload">By Uploads</option>
+                    <option value="playlist">By Playlist</option>
+                    <option value="upload" selected>By Uploads</option>
                 </select>
-                <button id="searchBtn" title="Search in a youtube channel">🔍</button>
+                <button id="searchBtn" title="Search in a youtube channel">👉</button>
             </div>
             <iframe id="youtubePlayer" src="" allowfullscreen></iframe>
         </div>
@@ -55,7 +69,45 @@ if (!document.getElementById("openYoutubePlayer")) {
     `;
     document.body.appendChild(ytp);
     makeDraggable(ytp);
-    // makeResizable(document.querySelector("#openYoutubePlayer .content"));
+    // makeSideResizable(ytp, "right");
+    makeResizable(ytp);
+
+    function resizeScreen() {
+        const screenSizes = [
+            { name: "Small", width: 715, height: 655 },
+            { name: "Medium", width: 1000, height: 750 },
+            { name: "Large", width: 1320, height: 905 },
+            // add more sizes here
+        ];
+
+        const toggleBtn = document.getElementById("toggleScreen");
+        let sizeIndex = -1; // so the first click applies screenSizes[0]
+
+        toggleBtn.title = `${screenSizes[0].name} screen`;
+
+        toggleBtn.onclick = function () {
+            // restore first if the window is minimized
+            const minBtn = ytp.querySelector(".minimize-btn");
+            if (minBtn.title === "restore") minBtn.click();
+
+            sizeIndex = (sizeIndex + 1) % screenSizes.length;
+            const { width, height } = screenSizes[sizeIndex];
+
+            Object.assign(ytp.style, {
+                top: "1px",
+                left: "1px",
+                width: `min(${width}px, calc(100vw - 2px))`, // never wider than the viewport
+                height: `min(${height}px, calc(100vh - 2px))`,
+            });
+
+            // tooltip shows what the next click will do
+            const next = screenSizes[(sizeIndex + 1) % screenSizes.length];
+            toggleBtn.title = `${next.name} screen (${next.width} × ${next.height})`;
+        };
+
+        toggleBtn.addEventListener("mousedown", (e) => e.stopPropagation());
+    }
+    resizeScreen();
 
     const input = document.getElementById("videoInput");
     const scriptInput = document.getElementById("scriptInput");
@@ -218,7 +270,43 @@ if (!document.getElementById("openYoutubePlayer")) {
 
     loadBtn.addEventListener("click", loadVideo);
 
-    minimizeWindow(ytp.querySelector(".minimize-btn"), ytp);
+    // minimizeWindow(ytp.querySelector(".minimize-btn"), ytp);
+    function makeMinimizable(el) {
+        const btn = el.querySelector(".minimize-btn");
+        const titleBar = el.querySelector(".title-bar");
+        const content = el.querySelector(".content");
+        let minimized = false;
+        let savedHeight = "";
+        let savedMinHeight = "";
+
+        // keep a click on the button from starting a drag
+        btn.addEventListener("mousedown", (e) => e.stopPropagation());
+
+        btn.addEventListener("click", () => {
+            minimized = !minimized;
+
+            if (minimized) {
+                // remember the size set by resizing or CSS
+                savedHeight = el.style.height;
+                savedMinHeight = el.style.minHeight;
+            }
+
+            el.style.height = minimized ? "42px" : savedHeight;
+            el.style.minHeight = minimized ? "0" : savedMinHeight;
+            content.style.display = minimized ? "none" : "";
+
+            titleBar.style.borderBottomLeftRadius = minimized ? "10px" : "";
+            titleBar.style.borderBottomRightRadius = minimized ? "10px" : "";
+
+            // no resizing while minimized
+            el.querySelectorAll(".resizer").forEach((r) => {
+                r.style.display = minimized ? "none" : "";
+            });
+
+            btn.title = minimized ? "restore" : "minimize";
+        });
+    }
+    makeMinimizable(ytp);
     closeWindow(ytp.querySelector(".close-btn"), ytp, null);
 
     //TODO: Generate saved song list
@@ -362,8 +450,9 @@ if (!document.getElementById("openYoutubePlayer")) {
 
         const searchLoader = document.createElement("div");
         searchLoader.id = "searchWindow";
+        searchLoader.className = `fixed top-0 right-0 w-3/5 h-screen bg-blue-50 overflow-y-auto border border-gray-300 hover:border-blue-500 md:border-3 lg:rounded-lg`;
         searchLoader.innerHTML = `
-            <div class="bg-blue-50 min-h-screen !p-6 border border-gray-300 hover:border-blue-500 md:border-3 lg:rounded-lg">
+            <div class="bg-blue-50 min-h-screen !p-6">
                 <div class="max-w-6xl mx-auto mb-6">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-center gap-4 flex-wrap">
                         <input
@@ -421,11 +510,12 @@ if (!document.getElementById("openYoutubePlayer")) {
             </div>
         `;
         document.body.appendChild(searchLoader);
-        makeSideResizable(searchLoader, "left");
 
         document.addEventListener("click", (e) => {
-            if (e.target.classList.contains("closeSearchWindowBtn")) {
-                searchLoader.remove();
+            if (e.target.classList.contains("closeSearchWindowBtn")) searchLoader.remove();
+            if (e.target.classList.contains("showSearchWindowBtn")) {
+                const searchWindow = document.getElementById("searchWindow");
+                if (searchWindow) searchWindow.style.display = searchWindow.style.display === "none" ? "block" : "none";
             }
         });
 
@@ -710,6 +800,7 @@ if (!document.getElementById("openYoutubePlayer")) {
                                         <button data-id="https://www.youtube.com/watch?v=${videoId}" class="copy-btn !px-2 !py-1 cursor-pointer text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 rounded">Copy Link</button>
                                         <button data-id="${videoId}" data-title="${index + 1}. ${v.snippet.title}"
                                                         class="load-media-btn cursor-pointer text-sm !px-2 !py-1 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded">LoadOnPlayer</button>
+                                        <button type="button" title="Add to Playlist" class="add-to-playlist cursor-pointer text-sm !px-2 !py-1 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded" data-id="${videoId}" data-title="${v.snippet.title.replace(/"/g, "&quot;")}">➕</button>
                                     </div>
                                 </div>`;
                         })
@@ -808,6 +899,7 @@ if (!document.getElementById("openYoutubePlayer")) {
 
     function search_by_playlist() {
         const container = document.createElement("main");
+        container.id = "playlistWindow";
         container.className = `fixed top-0 right-0 w-3/5 h-screen overflow-y-auto bg-blue-50 border border-gray-300 hover:border-blue-500 md:border-3 lg:rounded-lg`;
         container.innerHTML = `
             <div class="!mt-3 max-w-4xl !mx-auto space-y-6">
@@ -830,8 +922,10 @@ if (!document.getElementById("openYoutubePlayer")) {
         document.body.appendChild(container);
 
         document.addEventListener("click", (e) => {
-            if (e.target.classList.contains("closePlaylistWindowBtn")) {
-                container.remove();
+            if (e.target.classList.contains("closePlaylistWindowBtn")) container.remove();
+            if (e.target.classList.contains("showPlaylistWindowBtn")) {
+                const playListWindow = document.getElementById("playlistWindow");
+                if (playListWindow) playListWindow.style.display = playListWindow.style.display === "none" ? "block" : "none";
             }
         });
 
@@ -1195,7 +1289,7 @@ if (!document.getElementById("openYoutubePlayer")) {
                         <span> ${v.publishedDate}</span>
                     </div>
                     <div class="text-xs text-yellow-600 !mt-0.5">⭐ ${v.relativeDate}</div>
-                    <div class="flex gap-2 !mt-2">
+                    <div class="flex gap-2 flex-wrap !mt-2">
                         <button class="cursor-pointer copy-btn bg-gray-100 hover:bg-gray-200 !px-2 !py-1 rounded text-xs" data-title="${i + 1}. ${
                             v.title
                         }" data-id="${v.videoId}">LoadOnPlayer</button>
@@ -1205,6 +1299,7 @@ if (!document.getElementById("openYoutubePlayer")) {
                         <button class="load-btn bg-gray-100 hover:bg-gray-200 !px-2 !py-1 rounded text-xs cursor-pointer" data-link="https://www.youtube.com/watch?v=${
                             v.videoId
                         }">PlayOnYt</button>
+                        <button type="button" title="Add to Playlist" class="add-to-playlist cursor-pointer text-sm !px-2 !py-1 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded" data-id="${v.videoId}" data-title="${v.title.replace(/"/g, "&quot;")}">➕</button>
                     </div>
                 `;
                 grid.appendChild(div);
@@ -1547,6 +1642,7 @@ if (!document.getElementById("openYoutubePlayer")) {
                             <button class="gs-copy-btn text-black cursor-pointer" data-title="${index + 1}. ${title}" data-vid="${
                                 video.id.videoId
                             }">⭐LoadOnPlayer</button>
+                            <button type="button" title="Add to Playlist" class="add-to-playlist cursor-pointer text-sm !px-2 !py-1 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded" data-id="${video.id.videoId}" data-title="${title.replace(/"/g, "&quot;")}">➕</button>
                             <button class="gs-copy-btn text-black cursor-pointer" data-vid="${video.id.videoId}">⭐Copy ID</button>
                             <button class="gs-copy-btn text-black cursor-pointer" data-link="https://www.youtube.com/watch?v=${
                                 video.id.videoId
@@ -1631,4 +1727,22 @@ if (!document.getElementById("openYoutubePlayer")) {
             }
         }
     }
+
+    //TODO:-----------------More tools------------------------------
+
+    document.addEventListener(
+        "click",
+        (e) => {
+            const btn = e.target.closest("#togglePlayList, #toggleBookmarks");
+            if (!btn) return;
+
+            const selector = btn.id === "togglePlayList" ? ".ytpl" : ".ytbm";
+            const panel = document.querySelector(selector);
+            if (!panel) return;
+
+            const shown = panel.classList.toggle("yt-show");
+            btn.classList.toggle("is-off", !shown);
+        },
+        true,
+    );
 }

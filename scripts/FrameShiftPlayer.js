@@ -926,7 +926,6 @@ if (!document.getElementById("frameShiftPlayer")) {
         const text = await file.text();
         if (file.name.endsWith(".srt")) {
             transcript = parseSRT(text);
-            console.log(transcript);
         } else if (file.name.endsWith(".vtt")) {
             const input = prompt("Subtitle offset in seconds (+/- allowed):", "0");
             const SUB_OFFSET = Number(input) || 0;
@@ -1106,9 +1105,21 @@ if (!document.getElementById("frameShiftPlayer")) {
             // Highlight transcript
             document.querySelectorAll("#transcriptWindow span").forEach((span) => span.classList.remove("active"));
             const el = document.querySelector(`.transcript-content span[data-index="${index}"]`);
+
             if (el) {
                 el.classList.add("active");
-                el.scrollIntoView({ block: "center", behavior: "smooth" });
+
+                const container = document.querySelector("#transcriptWindow");
+                const elRect = el.getBoundingClientRect();
+                const boxRect = container.getBoundingClientRect();
+
+                const margin = 10; // px
+                const isAbove = elRect.top < boxRect.top + margin;
+                const isBelow = elRect.bottom > boxRect.bottom - margin;
+
+                if (isAbove || isBelow) {
+                    el.scrollIntoView({ block: "center", behavior: "smooth" });
+                }
             }
         }
     });
