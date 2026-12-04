@@ -63,7 +63,7 @@ if (!document.getElementById("openYoutubePlayer")) {
                 </select>
                 <button id="searchBtn" title="Search in a youtube channel">👉</button>
             </div>
-            <iframe id="youtubePlayer" src="" allowfullscreen></iframe>
+            <iframe id="youtubePlayer" src="" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
         </div>
         <div id="storedSongsList"></div>
     `;
@@ -76,6 +76,7 @@ if (!document.getElementById("openYoutubePlayer")) {
         const screenSizes = [
             { name: "Small", width: 715, height: 655 },
             { name: "Medium", width: 1000, height: 750 },
+            { name: "Default", width: 1085, height: 880 },
             { name: "Large", width: 1320, height: 905 },
             // add more sizes here
         ];
@@ -265,7 +266,7 @@ if (!document.getElementById("openYoutubePlayer")) {
         const val = input.value.trim();
         if (!val) return alert("Please enter a YouTube video ID or URL.");
         currentVideoId = extractVideoId(val);
-        iframe.src = `https://www.youtube.com/embed/${currentVideoId}`;
+        iframe.src = `https://www.youtube.com/embed/${currentVideoId}?autoplay=1&enablejsapi=1`;
     }
 
     loadBtn.addEventListener("click", loadVideo);
@@ -393,14 +394,28 @@ if (!document.getElementById("openYoutubePlayer")) {
                     const row = document.createElement("tr");
 
                     const idBtnContainer = document.createElement("span");
-                    const ids = `${video_id}`.split(", ");
+                    idBtnContainer.classList.add("id-btn-container");
 
+                    const ids = `${video_id}`.split(", ");
                     ids.forEach((id, i) => {
                         const btn = document.createElement("button");
                         btn.textContent = `Link${i + 1}`;
                         btn.classList.add("id-btn");
                         btn.onclick = () => load_media_into_player(id, `${i + 1 + ". " + song_name}`);
-                        idBtnContainer.appendChild(btn);
+
+                        const btn2 = document.createElement("button");
+                        btn2.classList.add("add-to-playlist");
+                        btn2.classList.add("id-btn");
+                        btn2.dataset.id = id;
+                        btn2.dataset.title = song_name;
+                        btn2.textContent = `➕`;
+
+                        const btnContainer = document.createElement("span");
+                        btnContainer.classList.add("btn-container");
+                        btnContainer.appendChild(btn);
+                        btnContainer.appendChild(btn2);
+
+                        idBtnContainer.appendChild(btnContainer);
                     });
 
                     row.innerHTML = `
@@ -893,7 +908,7 @@ if (!document.getElementById("openYoutubePlayer")) {
             playerTitle.textContent = `"${title}"`;
             playerTitle.setAttribute("data-tooltip", fullTitle);
             input.value = id;
-            iframe.src = `https://www.youtube.com/embed/${id}`;
+            iframe.src = `https://www.youtube.com/embed/${id}?autoplay=1&enablejsapi=1`;
         }
     }
 

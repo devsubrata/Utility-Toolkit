@@ -120,6 +120,7 @@
                     left: 455px;
                     width: 400px;
                     max-width: calc(100vw - 16px);
+                    max-height: calc(100vh - 20px);
                     z-index: 2147483647;
                     background: #fff;
                     color: #222;
@@ -154,8 +155,8 @@
                 }
                 .ytpl .body {
                     padding: 8px;
-                    max-height: 260px;
-                    overflow: auto;
+                    height: 100%;
+                    overflow-y: auto;
                 }
                 .ytpl table {
                     width: 100%;
@@ -163,6 +164,7 @@
                     table-layout: fixed;
                     margin: 0;
                 }
+
                 .ytpl th,
                 .ytpl td {
                     border: 1px solid #ddd;
@@ -193,12 +195,43 @@
                     min-height: 0 !important;
                     resize: none;
                 }
-
+                .ytpl .head {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap:6px;
+                }
+                .ytpl tbody tr.playing td {
+                    background: #e0e7ff;
+                    color: #312e81;
+                    font-weight: 600;
+                    border-color: #a5b4fc;
+                }
+                .ytpl tbody tr.playing td:first-child {
+                    box-shadow: inset 4px 0 0 #6366f1;
+                }
+                .ytpl tbody tr.playing td:first-child::before {
+                    content: "▶ ";
+                    font-size: 10px;
+                }
             </style>
-            <div class="head"><span>🎵 Playlist</span><button type="button" title="Minimize">—</button></div>
+            <div class="head">
+                <span>🎵 Playlist</span>
+                <div>
+                    <button type="button" id="loadPrevVideo" title="Load Previous Video">⬅️</button>
+                    <button type="button" id="loadNextVideo" title="Load Next Video">➡️</button>
+                    <button type="button" id="toggleAutoPlay" title="Auto Play On/Off">🔁</button>
+                </div>
+                <button type="button" id="minimizePlaylistBtn" title="Minimize">—</button>
+            </div>
             <div class="body">
                 <table>
-                    <colgroup><col style="width:38px"><col><col style="width:116px"><col style="width:36px"></colgroup>
+                    <colgroup>
+                        <col style="width:38px">
+                        <col>
+                        <col style="width:130px">
+                        <col style="width:36px">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th>SL</th>
@@ -216,7 +249,7 @@
 
         panel.addEventListener("keydown", (e) => e.stopPropagation());
         const head = panel.querySelector(".head");
-        head.querySelector("button").onclick = () => panel.classList.toggle("min");
+        head.querySelector("#minimizePlaylistBtn").onclick = () => panel.classList.toggle("min");
 
         // Drag by the title bar.
         head.onpointerdown = (e) => {
@@ -234,6 +267,78 @@
                 head.onpointermove = null;
             };
         };
+        // ---------- Previous / Next / Auto play ----------
+        const autoBtn = head.querySelector("#toggleAutoPlay");
+        let autoPlay = true;
+        let wasPlaying = false;
+
+        // Position of the current video in the list (-1 if not listed).
+        function currentIndex() {
+            const id = extractId(document.getElementById(IFRAME_ID)?.getAttribute("src"));
+            return list.findIndex((v) => v.id === id);
+        }
+
+        // step: 1 = next, -1 = previous. Wraps around at both ends.
+        function playStep(step) {
+            if (!list.length) return alert("The playlist is empty.");
+            const i = currentIndex();
+            const next = i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length;
+            wasPlaying = false;
+            play(list[next]);
+        }
+
+        head.querySelector("#loadPrevVideo").onclick = () => playStep(-1);
+        head.querySelector("#loadNextVideo").onclick = () => playStep(1);
+        autoBtn.onclick = () => {
+            autoPlay = !autoPlay;
+            autoBtn.style.opacity = autoPlay ? "1" : "0.4";
+        };
+
+        // Moves to the next video when the current one ends.
+        window.addEventListener("message", (e) => {
+            const iframe = document.getElementById(IFRAME_ID);
+            if (!iframe || e.source !== iframe.contentWindow) return;
+            if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+            let data;
+            try {
+                data = JSON.parse(e.data);
+            } catch {
+                return;
+            }
+            const state = data.info?.playerState;
+            if (state === 1) wasPlaying = true;
+            if (state !== 0 || !wasPlaying) return;
+            wasPlaying = false; // advance only once per video
+            const i = currentIndex();
+            if (autoPlay && i >= 0 && i < list.length - 1) playStep(1);
+        });
+
+        // ---------- Highlight the playing row ----------
+        const tbody = panel.querySelector("tbody");
+        let lastPlaying = -1;
+
+        function highlight() {
+            const i = currentIndex();
+            [...tbody.rows].forEach((row, n) => row.classList.toggle("playing", n === i));
+
+            // Scroll to the row only when the video changes.
+            if (i !== lastPlaying) {
+                lastPlaying = i;
+                tbody.rows[i]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+            }
+        }
+
+        // Re-apply when the table is redrawn.
+        new MutationObserver(highlight).observe(tbody, { childList: true });
+
+        // Follow video changes, even if the player is created later.
+        new MutationObserver(highlight).observe(document.documentElement, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ["src"],
+        });
+
         render();
     }
 
@@ -251,7 +356,7 @@
             e.preventDefault();
             e.stopPropagation();
             const { id, title } = btn.dataset;
-            if (add(id, title || id)) btn.textContent = "✓ Added";
+            if (add(id, title || id)) btn.textContent = "✓";
         },
         true,
     );
