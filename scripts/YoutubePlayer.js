@@ -16,17 +16,6 @@ if (!document.getElementById("openYoutubePlayer")) {
         <div class="title-bar">
             <div>
                 <span class="title">▶ YoutubePlayer</span>
-                <div class="more-tools">
-                    <button id="moreOptionYtBtn" tabindex="0" title="More options">☰</button>
-                    <div class="more-menu-div">
-                        <button id="togglePlayList" class="is-off" title="Toggle Playlist">💽</button>
-                        <button id="toggleBookmarks" class="is-off" title="Toggle Bookmarks">🔖</button>
-                        <input id="setForBackTime" type="number" placeholder="5s" min="0" title="Set Forward/Backward time">
-                        <button class="showPlaylistWindowBtn" title="Show playlist window">🎵</button>
-                        <button class="showSearchWindowBtn" title="Show latest upload window">🔎</button>
-                        <button id="stopBtn" title="Stop">⏹️</button>
-                    </div>
-                </div>
             </div>
             <span class="data-tooltip video-title text-indigo-700"></span>
             <div>
@@ -39,8 +28,19 @@ if (!document.getElementById("openYoutubePlayer")) {
             <div id="controls">
                 <input id="videoInput" type="text" placeholder="Enter YouTube video ID or URL" />
                 <input type="file" id="scriptInput" accept="image/*" style="display: none" />
-                <button id="load-song">Load</button>
-                <button id="load-script">LoadScript</button>
+                <button id="load-song" title="Load Song">Load</button>
+                <button id="load-script" title="Load Script">Script</button>
+                <div class="more-tools">
+                    <button id="moreOptionYtBtn" tabindex="0" title="More options">☰</button>
+                    <div class="more-menu-div">
+                        <button id="togglePlayList" class="is-off" title="Toggle Playlist">💽</button>
+                        <button id="toggleBookmarks" class="is-off" title="Toggle Bookmarks">🔖</button>
+                        <input id="setForBackTime" type="number" placeholder="5s" min="0" title="Set Forward/Backward time">
+                        <button class="showPlaylistWindowBtn" title="Show playlist window">🎵</button>
+                        <button class="showSearchWindowBtn" title="Show latest upload window">🔎</button>
+                        <button id="stopBtn" title="Stop">⏹️</button>
+                    </div>
+                </div>
                 <div id="play-list-container">
                     <button id="showSongsBtn" title="Display Music List">🎵</button>
                     <div id="generatePlaylist">

@@ -17,7 +17,9 @@ document.getElementById("openStopwatch").addEventListener("click", () => injectS
 document.getElementById("openWeather").addEventListener("click", () => injectScript("scripts/weather.js"));
 document.getElementById("openSearchToolbar").addEventListener("click", () => injectScript("scripts/search.js"));
 document.getElementById("openAnnotationToolbar").addEventListener("click", () => injectScript("scripts/annotate.js"));
-document.getElementById("openPlayer").addEventListener("click", () => injectScript("scripts/MusicPlayer.js"));
+document.getElementById("openPlayer").addEventListener("click", () => {
+    injectScript("scripts/libs/clip-manager.js","scripts/MusicPlayer.js");
+});
 document.getElementById("frameShiftPlayer").addEventListener("click", () => {
     injectScript("scripts/FrameShiftPlayer.js");
 });

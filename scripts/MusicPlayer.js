@@ -31,6 +31,7 @@ if (!document.getElementById("openPlayer")) {
             <div class="load-div">
                 <button id="loadBtn">Load Musics</button>
                 <button id="loadScript">Load Lyric</button>
+                <button id="openClipManager" title="Clip Manager">Clip Manager</button>
             </div>
 
             <!-- Audio without default controls -->
@@ -579,4 +580,9 @@ if (!document.getElementById("openPlayer")) {
 
         reader.readAsDataURL(file);
     });
+
+    //TODO:----------------Clip Manager-------------------- */
+    const clips = new ClipManager(audioPlayer, { x: 20, y: 120 });
+    clips.hide(); // Hide initially
+    document.getElementById("openClipManager").onclick = () => clips.show();
 }
