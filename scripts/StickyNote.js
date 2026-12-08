@@ -1695,7 +1695,16 @@ if (!document.getElementById("stickyNote")) {
                     let { r, g, b } = hexToRgb(strokeColor);
                     const canvasWrapper = document.querySelector(".canvas-container");
                     let txtColor = `rgb(${r},${g},${b})` === `rgb(255,255,255)` ? `rgb(3, 16, 126)` : `rgb(${r},${g},${b})`;
-                    addTextToCanvas(ctx, clickPosition, canvasWrapper, highlighterWidth, "Open Sans", txtColor);
+
+                    const fontVariable = {
+                        fontSize: highlighterWidth,
+                        fontFamily: "Open Sans",
+                        color: txtColor,
+                        fontWeight: "normal",
+                    };
+
+                    addTextToCanvas(ctx, clickPosition, canvasWrapper, fontVariable);
+                    // addTextToCanvas(ctx, clickPosition, canvasWrapper, highlighterWidth, "Open Sans", txtColor);
                 }
             });
         }

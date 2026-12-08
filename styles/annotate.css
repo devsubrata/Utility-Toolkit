@@ -89,6 +89,10 @@
     box-sizing: border-box;
 }
 
+#miniText-font-select {
+    grid-column: span 3;
+}
+
 .highlightOpacityContainer {
     grid-column: span 2;
     background: #fff;

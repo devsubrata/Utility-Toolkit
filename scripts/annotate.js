@@ -54,6 +54,10 @@ if (!document.getElementById("annotationToolbar")) {
         <div class="save-menu">
             <button class="save-menu-btn" title="More options">☰</button>
             <div class="menu-content">
+                <select id="miniText-font-select">
+                    ${canvasFontOptions()}
+                </select>
+                <input type="checkbox" id="isTextBold" title="check bold text"/>
                 <button id="drawNumber" title="Draw Number Sequentially">🔢</button>
                 <div class="highlightOpacityContainer">
                     <label for="highlightOpacity">🌞</label>
@@ -63,9 +67,9 @@ if (!document.getElementById("annotationToolbar")) {
                     <input type="checkbox" id="colorPaletteCheck" title="Use different colors"/>
                     <input type="number" id="colorBandNumber" title="Adjust colors number"  min="2" max="10" step="1" value="2" />
                 </div>
-                <button id="brush" title="Brush">🖌️</button>
                 <button id="redo" title="redo">↩️</button>
                 <button id="parallelLines" title="Draw parallel lines">🟰</button>
+                <button id="brush" title="Brush">🖌️</button>
                 <button id="circle" title="Circle">◯</button>
                 <button id="filledCircle" title="Filled circle">⚫</button>
                 <button id="color_detector" title="Pick color from canvas">🔥</button>
@@ -91,19 +95,7 @@ if (!document.getElementById("annotationToolbar")) {
     textModal.innerHTML = `
         <div id="modal-header" class="title">
             <select id="font-select">
-                <option value="Arial">Arial</option>
-                <option value="sans-serif">Sans Serif</option>
-                <option value="serif">Serif</option>
-                <option value="monospace">Monospace</option>
-                <option value="Roboto Slab">Roboto slab</option>
-                <option value="Garamond">Garamond</option>
-                <option value="Georgia">Georgia</option>
-                <option value="Tahoma">Tahoma</option>
-                <option value="Open Sans">Open sans</option>
-                <option value="Nunito Sans" selected>Nunito Sans</option>
-                <option value="Nunito">Nunito</option>
-                <option value="Verdana">Verdana</option>
-                <option value="BBC Reith Sans">ReithSans</option>
+                ${canvasFontOptions()}
             </select>
             <div class="text-color-picker"></div>
             <input type="number" title="Font Size" id="font-size" min="10" max="100" step="2" value="25"/>
@@ -709,7 +701,14 @@ function injectCanvas() {
             const { r, g, b } = extractRGB(color1);
             let txtColor = `rgb(${r},${g},${b})` === `rgb(255,255,255)` ? `rgb(3, 16, 126)` : `rgb(${r},${g},${b})`;
             const useColorPalette = document.querySelector("#colorPaletteCheck").checked;
-            addTextToCanvas(ctx, clickPosition, null, highlighterSize, "Open Sans", txtColor, useColorPalette);
+            const fontVariable = {
+                fontSize: highlighterSize,
+                fontFamily: document.getElementById("miniText-font-select").value,
+                color: txtColor,
+                fontWeight: document.getElementById("isTextBold").checked ? "bold" : "normal",
+            };
+            addTextToCanvas(ctx, clickPosition, null, fontVariable, useColorPalette);
+            // addTextToCanvas(ctx, clickPosition, null, highlighterSize, "Open Sans", txtColor, useColorPalette);
         } else if (currentTool === "drawNumber") {
             drawNumberInSequence(e);
         } else {

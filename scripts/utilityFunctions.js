@@ -382,19 +382,37 @@ function loadImage(source) {
     });
 }
 
+function canvasFontOptions() {
+    return `
+        <option value="Arial">Arial</option>
+        <option value="sans-serif">Sans Serif</option>
+        <option value="serif">Serif</option>
+        <option value="monospace">Monospace</option>
+        <option value="Roboto Slab">Roboto slab</option>
+        <option value="Garamond">Garamond</option>
+        <option value="Georgia">Georgia</option>
+        <option value="Tahoma">Tahoma</option>
+        <option value="Open Sans" selected>Open sans</option>
+        <option value="Nunito Sans">Nunito Sans</option>
+        <option value="Nunito">Nunito</option>
+        <option value="Verdana">Verdana</option>
+        <option value="BBC Reith Sans">ReithSans</option>
+    `;
+}
+
 //**TODO-----------Add pdf-style text box------------ */
 function addTextToCanvas(
     ctx,
     clickPosition,
     canvasWrapper,
-    fontSize = 16,
-    fontFamily = "Open Sans",
-    color = "#000",
+    { fontSize = 16, fontFamily = "Open Sans", color = "#000", fontWeight = "normal" } = {},
     useColorPalette = false,
     padding = { x: 6, y: 4 },
     commitKey = "shift+enter",
     cancelKey = "escape",
 ) {
+    console.log(fontSize, fontFamily, color, fontWeight);
+
     const { x, y } = clickPosition;
 
     const textarea = document.createElement("textarea");
@@ -408,6 +426,7 @@ function addTextToCanvas(
     textarea.style.padding = `${padding.y}px ${padding.x}px`;
     textarea.style.boxSizing = "border-box";
     textarea.style.font = `${fontSize}px ${fontFamily}`;
+    textarea.style.fontWeight = fontWeight;
     textarea.style.lineHeight = `${lineHeight}px`;
     textarea.style.color = color;
     textarea.style.border = "1px solid #555";
@@ -495,7 +514,7 @@ function addTextToCanvas(
     function drawText() {
         navigator.clipboard.writeText(textarea.value.trim());
         ctx.save();
-        ctx.font = `${fontSize}px ${fontFamily}`;
+        ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
         ctx.fillStyle = color;
         ctx.textBaseline = "top";
         textarea.value.split("\n").forEach((line, i) => {
