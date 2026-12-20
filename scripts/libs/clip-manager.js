@@ -199,87 +199,297 @@
 
     // Buttons, inputs, icons
     const CSS_CONTROLS = `
-    svg {
-      width: 16px; height: 16px; flex: none; pointer-events: none;
-      fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-    }
-    svg.solid { fill: currentColor; }
+            svg {
+            width: 16px;
+            height: 16px;
+            flex: none;
+            pointer-events: none;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        svg.solid {
+            fill: currentColor;
+        }
 
-    button {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 7px 12px;
-      font-size: 14px; font-weight: 600; white-space: nowrap;
-      color: var(--text); background: var(--card2);
-      border: 1px solid var(--line); border-radius: 9px;
-      cursor: pointer;
-      transition: filter .15s, background .15s;
-    }
-    button:hover:not(:disabled) { filter: brightness(var(--lift)); }
-    button:disabled { opacity: .3; cursor: default; }
-    button.primary { color: #fff; background: linear-gradient(120deg, var(--accent), var(--accent2)); border-color: transparent; }
-    button.danger { color: var(--bad); }
-    button.icon { width: 32px; height: 32px; padding: 0; color: var(--mute); background: transparent; border-color: transparent; }
-    button.icon:hover:not(:disabled) { color: var(--text); background: var(--card2); }
-    button.round { width: 40px; height: 40px; padding: 0; border-radius: 50%; }
-    button.time { padding: 4px 10px; color: var(--pill); background: var(--tint); border-radius: 20px; font-variant-numeric: tabular-nums; }
+        button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 12px;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            color: var(--text);
+            background: var(--card2);
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            cursor: pointer;
+            transition:
+                filter 0.15s,
+                background 0.15s;
+        }
+        button:hover:not(:disabled) {
+            filter: brightness(var(--lift));
+        }
+        button:disabled {
+            opacity: 0.3;
+            cursor: default;
+        }
+        button.primary {
+            color: #fff;
+            background: linear-gradient(120deg, var(--accent), var(--accent2));
+            border-color: transparent;
+        }
+        button.danger {
+            color: var(--bad);
+        }
+        button.icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            color: var(--mute);
+            background: transparent;
+            border-color: transparent;
+        }
+        button.icon:hover:not(:disabled) {
+            color: var(--text);
+            background: var(--card2);
+        }
+        button.round {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 50%;
+        }
+        button.time {
+            padding: 4px 10px;
+            color: var(--pill);
+            background: var(--tint);
+            border-radius: 20px;
+            font-variant-numeric: tabular-nums;
+        }
 
-    select, input[type=text] {
-      min-width: 0; padding: 7px 10px; font-size: 14px;
-      color: var(--text); background: var(--bg);
-      border: 1px solid var(--line); border-radius: 9px;
-    }
-    input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
-    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent2); outline-offset: 1px; }
-  `;
+        select,
+        input[type="text"] {
+            min-width: 0;
+            padding: 7px 10px;
+            font-size: 14px;
+            color: var(--text);
+            background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: 9px;
+        }
+        input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible {
+            outline: 2px solid var(--accent2);
+            outline-offset: 1px;
+        }
+    `;
 
     // Tables, clip builder, now-playing bar, messages
     const CSS_CONTENT = `
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: auto; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            overflow: auto;
+        }
 
-    /* Tables */
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 9px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); }
-    th { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); background: var(--card2); }
-    tbody tr:last-child > td { border-bottom: 0; }
-    tbody tr:hover { background: var(--hover); }
-    tr.sel, tr.sel:hover { background: var(--tint); }
-    tr.active, tr.active:hover { background: var(--oktint); }
-    tr.active > td:first-child { box-shadow: inset 3px 0 0 var(--ok); }
-    .c { width: 1%; text-align: center; white-space: nowrap; }      /* narrow centred column */
-    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .empty { padding: 22px 12px; text-align: center; color: var(--mute); }
-    td input[type=text] { width: 100%; min-width: 80px; background: transparent; border-color: transparent; }
-    td input[type=text]:hover, td input[type=text]:focus { background: var(--bg); border-color: var(--line); }
-    .meta { display: flex; align-items: center; gap: 4px; padding-left: 10px; font-size: 13px; color: var(--mute); white-space: nowrap; }
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th,
+        td {
+            padding: 9px 8px;
+            text-align: left;
+            vertical-align: middle;
+            border-bottom: 1px solid var(--line);
+        }
+        th {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--mute);
+            background: var(--card2);
+        }
+        tbody tr:last-child > td {
+            border-bottom: 0;
+        }
+        tbody tr:hover {
+            background: var(--hover);
+        }
+        tr.sel,
+        tr.sel:hover {
+            background: var(--tint);
+        }
+        tr.active,
+        tr.active:hover {
+            background: var(--oktint);
+        }
+        tr.active > td:first-child {
+            box-shadow: inset 3px 0 0 var(--ok);
+        }
+        .c {
+            width: 1%;
+            text-align: center;
+            white-space: nowrap;
+        } /* narrow centred column */
+        .num {
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .empty {
+            padding: 22px 12px;
+            text-align: center;
+            color: var(--mute);
+        }
+        td input[type="text"] {
+            width: 100%;
+            min-width: 80px;
+            background: transparent;
+            border-color: transparent;
+        }
+        td input[type="text"]:hover,
+        td input[type="text"]:focus {
+            background: var(--bg);
+            border-color: var(--line);
+        }
+        .meta {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding-left: 10px;
+            font-size: 13px;
+            color: var(--mute);
+            white-space: nowrap;
+        }
 
-    /* Range table inside each saved clip */
-    .sub { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
-    .sub th, .sub td { padding: 5px 8px; font-size: 14px; }
-    .sub th { font-size: 11px; background: transparent; }
-    .sub tbody tr { cursor: pointer; }
-    .sub tr.now td { color: var(--ok); font-weight: 700; background: var(--oktint); }
+        /* Range table inside each saved clip */
+        .sub {
+            background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            overflow: hidden;
+        }
+        .sub th,
+        .sub td {
+            padding: 5px 8px;
+            font-size: 14px;
+        }
+        .sub th {
+            font-size: 11px;
+            background: transparent;
+        }
+        .sub tbody tr {
+            cursor: pointer;
+        }
+        .sub tr.now td {
+            color: var(--ok);
+            font-weight: 700;
+            background: var(--oktint);
+        }
 
-    /* Clip builder */
-    .builder { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; padding: 12px; overflow: visible; }
-    .builder h4 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); }
-    .bar.pick { align-items: flex-end; }
-    .field { display: flex; flex-direction: column; flex: 1; gap: 4px; min-width: 110px; font-size: 13px; color: var(--mute); }
-    .name { flex: 1; }
-    .draft { background: var(--bg); }
-    .draft td { padding: 5px 8px; }
+        /* Clip builder */
+        .builder {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding: 12px;
+            overflow: visible;
+        }
+        .builder h4 {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--mute);
+        }
+        .bar.pick {
+            align-items: flex-end;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            gap: 4px;
+            min-width: 110px;
+            font-size: 13px;
+            color: var(--mute);
+        }
+        .name {
+            flex: 1;
+        }
+        .draft {
+            background: var(--bg);
+        }
+        .draft td {
+            padding: 5px 8px;
+        }
 
-    /* Now-playing bar */
-    .now-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--card); border-top: 1px solid var(--line); }
-    .now-info { flex: 1; min-width: 0; }
-    .now-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-    .now-sub { font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
-    .track { height: 4px; margin-top: 6px; overflow: hidden; background: var(--line); border-radius: 4px; }
-    .fill { width: 0; height: 100%; background: linear-gradient(90deg, var(--accent), var(--ok)); }
+        /* Now-playing bar */
+        .now-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--card);
+            border-top: 1px solid var(--line);
+        }
+        .now-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .now-title {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 700;
+        }
+        .now-sub {
+            font-size: 13px;
+            color: var(--mute);
+            font-variant-numeric: tabular-nums;
+        }
+        .track {
+            height: 4px;
+            margin-top: 6px;
+            overflow: hidden;
+            background: var(--line);
+            border-radius: 4px;
+        }
+        .fill {
+            width: 0;
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--ok));
+        }
 
-    /* Short messages */
-    .msg { padding: 8px 14px; font-size: 14px; color: var(--warn); background: var(--card2); }
-    .msg:empty { display: none; }
-  `;
+        /* Short messages */
+        .msg {
+            padding: 8px 14px;
+            font-size: 14px;
+            color: var(--warn);
+            background: var(--card2);
+        }
+        .msg:empty {
+            display: none;
+        }
+
+    `;
 
     const CSS = CSS_THEMES + CSS_WINDOW + CSS_CONTROLS + CSS_CONTENT;
 
@@ -328,124 +538,125 @@
      * ======================================================================== */
 
     const HTML_HEADER = `
-    <header>
-        <span class="logo">${icon("film")}</span>
-        <div class="head">
-            <b class="title"></b>
-            <small class="summary"></small>
-        </div>
-        <button class="text" data-act="import" title="Load timestamps and clips from a file">${icon("load")}</button>
-        <button class="text" data-act="export" title="Save timestamps and clips to a file">${icon("save")}</button>
-        <button data-act="theme" title="Change colour theme">${icon("theme")}</button>
-        <button data-act="min" title="Minimise">${icon("min")}</button>
-        <button data-act="hide" title="Close">${icon("close")}</button>
-        <input type="file" class="importFile" accept=".json,application/json" hidden>
-    </header>`;
+        <header>
+            <span class="logo">${icon("film")}</span>
+            <div class="head">
+                <b class="title"></b>
+                <small class="summary"></small>
+            </div>
+            <button class="text" data-act="import" title="Load timestamps and clips from a file">${icon("load")}</button>
+            <button class="text" data-act="export" title="Save timestamps and clips to a file">${icon("save")}</button>
+            <button data-act="theme" title="Change colour theme">${icon("theme")}</button>
+            <button data-act="min" title="Minimise">${icon("min")}</button>
+            <button data-act="hide" title="Close">${icon("close")}</button>
+            <input type="file" class="importFile" accept=".json,application/json" hidden>
+        </header>
+    `;
 
     const HTML_TIMESTAMPS_TAB = `
-    <section class="tab" data-pane="stamps">
-        <div class="bar toolbar">
-            <button class="primary" data-act="add">${icon("plus")} Add current time</button>
-            <span class="space"></span>
-            <button class="danger" data-act="delStamps">${icon("trash")} Delete selected</button>
-        </div>
-        <div class="scroll">
-            <div class="card">
-            <table>
-                <thead>
-                <tr>
-                    <th class="c"><input type="checkbox" data-all="stamps"></th>
-                    <th class="c">sl</th>
-                    <th class="c">timestamp</th>
-                    <th>remarks</th>
-                </tr>
-                </thead>
-                <tbody class="stampRows"></tbody>
-            </table>
+        <section class="tab" data-pane="stamps">
+            <div class="bar toolbar">
+                <button class="primary" data-act="add">${icon("plus")} Add current time</button>
+                <span class="space"></span>
+                <button class="danger" data-act="delStamps">${icon("trash")} Delete selected</button>
             </div>
-        </div>
-    </section>`;
+            <div class="scroll">
+                <div class="card">
+                <table>
+                    <thead>
+                    <tr>
+                        <th class="c"><input type="checkbox" data-all="stamps"></th>
+                        <th class="c">sl</th>
+                        <th class="c">timestamp</th>
+                        <th>remarks</th>
+                    </tr>
+                    </thead>
+                    <tbody class="stampRows"></tbody>
+                </table>
+                </div>
+            </div>
+        </section>`;
 
     const HTML_CLIPS_TAB = `
-    <section class="tab" data-pane="clips" hidden>
-        <div class="scroll">
+        <section class="tab" data-pane="clips" hidden>
+            <div class="scroll">
 
-            <!-- Clip builder -->
-            <div class="card builder">
-            <h4 class="builderTitle"></h4>
-            <div class="bar pick">
-                <label class="field">Start<select class="from"></select></label>
-                <label class="field">End<select class="to"></select></label>
-                <button data-act="addRange">${icon("plus")} Add range</button>
-                <button data-act="fromTicked" title="Pairs ticked timestamps: 1st-2nd, 3rd-4th …">Use ticked</button>
-            </div>
-            <div class="card draft">
+                <!-- Clip builder -->
+                <div class="card builder">
+                <h4 class="builderTitle"></h4>
+                <div class="bar pick">
+                    <label class="field">Start<select class="from"></select></label>
+                    <label class="field">End<select class="to"></select></label>
+                    <button data-act="addRange">${icon("plus")} Add range</button>
+                    <button data-act="fromTicked" title="Pairs ticked timestamps: 1st-2nd, 3rd-4th …">Use ticked</button>
+                </div>
+                <div class="card draft">
+                    <table>
+                    <thead>
+                        <tr><th class="c">#</th><th>start</th><th>end</th><th>length</th><th class="c">order / remove</th></tr>
+                    </thead>
+                    <tbody class="draftRows"></tbody>
+                    </table>
+                </div>
+                <div class="bar">
+                    <input type="text" class="name" placeholder="Clip name">
+                    <button data-act="cancel">Clear</button>
+                    <button class="primary" data-act="save"></button>
+                </div>
+                </div>
+
+                <!-- Saved clips -->
+                <div class="bar clip-toolbar">
+                    <button data-act="playSel"></button>
+                    <span class="space"></span>
+                    <button class="danger" data-act="delClips">${icon("trash")} Delete selected</button>
+                    <button class="primary" data-act="autoClips">Auto paragraphs</button>
+                </div>
+                <div class="card">
                 <table>
-                <thead>
-                    <tr><th class="c">#</th><th>start</th><th>end</th><th>length</th><th class="c">order / remove</th></tr>
-                </thead>
-                <tbody class="draftRows"></tbody>
+                    <thead>
+                    <tr>
+                        <th class="c"><input type="checkbox" data-all="clips"></th>
+                        <th class="c">sl</th>
+                        <th>name</th>
+                        <th>clips information</th>
+                        <th class="c">play/pause</th>
+                    </tr>
+                    </thead>
+                    <tbody class="clipRows"></tbody>
                 </table>
-            </div>
-            <div class="bar">
-                <input type="text" class="name" placeholder="Clip name">
-                <button data-act="cancel">Clear</button>
-                <button class="primary" data-act="save"></button>
-            </div>
-            </div>
+                </div>
 
-            <!-- Saved clips -->
-            <div class="bar clip-toolbar">
-                <button data-act="playSel"></button>
-                <span class="space"></span>
-                <button class="danger" data-act="delClips">${icon("trash")} Delete selected</button>
-                <button class="primary" data-act="autoClips">Auto paragraphs</button>
             </div>
-            <div class="card">
-            <table>
-                <thead>
-                <tr>
-                    <th class="c"><input type="checkbox" data-all="clips"></th>
-                    <th class="c">sl</th>
-                    <th>name</th>
-                    <th>clips information</th>
-                    <th class="c">play/pause</th>
-                </tr>
-                </thead>
-                <tbody class="clipRows"></tbody>
-            </table>
-            </div>
-
-        </div>
-    </section>`;
+        </section>`;
 
     const HTML_NOW_BAR = `
-    <div class="now-bar" hidden>
-        <button class="icon" data-act="prev" title="Previous range">${icon("prev")}</button>
-        <button class="primary round" data-act="pause" title="Play / pause"></button>
-        <button class="icon" data-act="next" title="Next range">${icon("next")}</button>
-        <div class="now-info">
-            <span class="now-title"></span>
-            <span class="now-sub"></span>
-            <div class="track"><div class="fill"></div></div>
-        </div>
-        <button class="icon" data-act="stop" title="Stop clip">${icon("stop")}</button>
+        <div class="now-bar" hidden>
+            <button class="icon" data-act="prev" title="Previous range">${icon("prev")}</button>
+            <button class="primary round" data-act="pause" title="Play / pause"></button>
+            <button class="icon" data-act="next" title="Next range">${icon("next")}</button>
+            <div class="now-info">
+                <span class="now-title"></span>
+                <span class="now-sub"></span>
+                <div class="track"><div class="fill"></div></div>
+            </div>
+            <button class="icon" data-act="stop" title="Stop clip">${icon("stop")}</button>
         </div>`;
 
     const HTML = `
         <div class="panel">
-        ${HTML_HEADER}
-        <div class="body">
-            <nav>
-            <button data-tab="stamps" class="on">Timestamps <span class="badge nStamps">0</span></button>
-            <button data-tab="clips">Clips <span class="badge nClips">0</span></button>
-            </nav>
-            ${HTML_TIMESTAMPS_TAB}
-            ${HTML_CLIPS_TAB}
-        </div>
-        <div class="msg"></div>
-        ${HTML_NOW_BAR}
-    </div>`;
+            ${HTML_HEADER}
+            <div class="body">
+                <nav>
+                <button data-tab="stamps" class="on">Timestamps <span class="badge nStamps">0</span></button>
+                <button data-tab="clips">Clips <span class="badge nClips">0</span></button>
+                </nav>
+                ${HTML_TIMESTAMPS_TAB}
+                ${HTML_CLIPS_TAB}
+            </div>
+            <div class="msg"></div>
+            ${HTML_NOW_BAR}
+        </div>`;
 
     /* ===========================================================================
      * [4] SETTINGS AND HELPERS

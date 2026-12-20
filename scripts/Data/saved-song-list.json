@@ -131,6 +131,12 @@
             "tags": ["স্বামী সর্বগানন্দ", "মাতৃ বন্দনা"]
         },
         {
+            "song_name": "কালীর অষ্টোত্তর শতনাম",
+            "artists": "Indranil Datta",
+            "video_id": "H6j1m1JQJRw",
+            "tags": ["মাতৃ বন্দনা"]
+        },
+        {
             "song_name": "মা আছেন আর আমি আছি",
             "artists": "Ajoy Chakrabarty",
             "video_id": "csyPQPFttUc",
@@ -177,6 +183,12 @@
             "artists": "Kumar Sanu",
             "video_id": "-AdQOWzFTfY",
             "tags": ["মাতৃ বন্দনা", "Kumar Sanu", "ShyamaSangeetList", "list"]
+        },
+        {
+            "song_name": "শ্যামা সঙ্গীত",
+            "artists": "Mixed",
+            "video_id": "o5BlCiQ5Fx8, R7f_Kk8P8XY, h0GYZmA_9JI, Sk-K5nPZSQ8",
+            "tags": ["মাতৃ বন্দনা", "ShyamaSangeetList", "list"]
         },
         {
             "song_name": "Durge Durge Durgatinashini",
@@ -244,6 +256,16 @@
     ],
     "MantraBhajan": [
         {
+            "song_name": "Shuddha Bramha Paratpara Ram",
+            "artists": "Aditya Bhakthi",
+            "video_id": "rN2kl0WbX2U, UV0Y1UQ0PHY, ueJ4qo0-puA, ELecq8hwzxU"
+        },
+        {
+            "song_name": "Kali Sahasranama Stotram",
+            "artists": "Power of Chants",
+            "video_id": "GbdRc1o2yn4"
+        },
+        {
             "song_name": "Namami Shamishan",
             "artists": "Collected",
             "video_id": "feF0pVfB-3M, jh2LJVDtGIY, 081bLdQKX-Q, bukN2P7WpwE"
@@ -266,7 +288,7 @@
         {
             "song_name": "মধুরাষ্টকং (Madhurashtakam)",
             "artists": "Surinder Devotional",
-            "video_id": "3t6SQVTt978"
+            "video_id": "3t6SQVTt978, DoeF-TQwQRs"
         },
         {
             "song_name": "Gayatri Mantra",

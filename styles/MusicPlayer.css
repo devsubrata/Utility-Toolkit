@@ -101,6 +101,10 @@
 }
 #openPlayer .title-bar .ctrl {
     cursor: pointer;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 16px;
 }
 
 #openPlayer .minimize-btn {
@@ -299,10 +303,6 @@
     height: auto;
     display: block;
     pointer-events: none;
-}
-
-.ctrl {
-    cursor: pointer;
 }
 
 .image-window.minimized .image-content {

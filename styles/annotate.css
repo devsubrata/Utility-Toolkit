@@ -107,7 +107,8 @@
     cursor: pointer;
 }
 
-.colorBandNumberContainer {
+.colorBandNumberContainer,
+.borderRadiusContainer {
     grid-column: span 2;
     display: flex;
     justify-content: space-around;
@@ -115,6 +116,7 @@
     background: #fff;
 }
 
+.borderRadiusContainer #borderRadiusNumber,
 .colorBandNumberContainer #colorBandNumber {
     width: 40px;
     border: none;
@@ -519,6 +521,7 @@
     padding: 0.17rem;
     font-size: 0.8rem;
     width: 2rem;
+    box-sizing: content-box;
 }
 
 .expand-canvas-up-btn {

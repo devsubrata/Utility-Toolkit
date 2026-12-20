@@ -117,6 +117,76 @@ function infiniteCrossCursor(canvas, color = "red", stroke = 1) {
 }
 
 //TODO:----------------resize & move window------------------
+function setupMinimizeToggle({
+    win,
+    button, // optional: the dock button
+    body = null, // optional: element(s) to hide inline (use when CSS doesn't hide them)
+    minimizedHeight = "auto", // "auto" lets CSS decide; or a number in px, e.g. 45
+    dockLeft = 95,
+    dockWidth = 800,
+    dockBottom = 0,
+}) {
+    const bodies = body ? [].concat(body) : [];
+    let minimized = false;
+    let mode = null; // "inplace" or "dock"
+    let saved = null;
+
+    const minimize = (how = "inplace") => {
+        if (minimized) return;
+
+        saved = {
+            top: win.style.top,
+            left: win.style.left,
+            bottom: win.style.bottom,
+            width: win.style.width,
+            height: win.style.height,
+            resize: win.style.resize,
+            bodyDisplay: bodies.map((el) => el.style.display),
+        };
+
+        win.classList.add("minimized");
+        win.style.height = minimizedHeight === "auto" ? "auto" : minimizedHeight + "px";
+        win.style.resize = "none";
+        bodies.forEach((el) => (el.style.display = "none"));
+
+        if (how === "dock") {
+            win.style.top = "auto";
+            win.style.bottom = dockBottom + "px";
+            win.style.left = dockLeft + "px";
+            win.style.width = dockWidth + "px";
+        }
+
+        minimized = true;
+        mode = how;
+    };
+
+    const restore = () => {
+        if (!minimized) return;
+
+        win.classList.remove("minimized");
+        win.style.height = saved.height;
+        win.style.resize = saved.resize;
+        bodies.forEach((el, i) => (el.style.display = saved.bodyDisplay[i]));
+
+        if (mode === "dock") {
+            win.style.top = saved.top;
+            win.style.left = saved.left;
+            win.style.bottom = saved.bottom;
+            win.style.width = saved.width;
+        }
+
+        minimized = false;
+        mode = null;
+    };
+
+    const toggle = (how = "inplace") => (minimized ? restore() : minimize(how));
+
+    if (button) button.addEventListener("click", () => toggle("dock"));
+
+    return { minimize, restore, toggle };
+}
+//setupMinimizeToggle({ win: ytPlayer, body: ytContent, button: ytBtn });
+
 function resizeLeftHalf(win) {
     win.style.top = "0px";
     win.style.left = "0px";

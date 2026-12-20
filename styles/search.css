@@ -113,35 +113,95 @@
     background: rgba(0, 150, 180, 0.1);
 }
 
-#largePromptInput {
+/* Wrapper: centered above the input, shrink-wraps the textarea's width */
+#largePromptWrap {
     display: none;
     position: absolute;
-    bottom: calc(100% + 5px);
-    transform: translateX(-50%); /* keeps it centered on the input */
+    bottom: calc(100% + 4px);
+    transform: translateX(-50%);
+    width: max-content;
+    flex-direction: column;
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0, 150, 180, 0.15);
+}
+
+#largePromptWrap.open {
+    display: flex;
+}
+
+/* Shortcut bar glued to the top of the textarea */
+#shortcutBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 10px;
+    background: #b2ebf2;
+    border: 2px solid #80deea;
+    border-bottom: 1px solid #80deea;
+    border-radius: 14px 14px 0 0;
     box-sizing: border-box;
-    min-width: 140px;
-    max-width: 95vw; /* don't run off the screen */
+    overflow-x: auto;
+}
+
+#shortcutBar .left-btns,
+#shortcutBar .right-btns {
+    display: flex;
+}
+
+.shortcut-btn {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    line-height: 1;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid #80deea;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.shortcut-btn:hover {
+    background: #fff;
+    border-color: #00acc1;
+    box-shadow: 0 0 0 2px rgba(0, 172, 193, 0.2);
+    transform: translateY(-1px);
+}
+
+#shortcutBar .right-btns .shortcut-btn {
+    font-size: 14px;
+}
+
+/* Textarea: now just the bottom half of the panel */
+#largePromptInput {
+    display: block; /* removes the tiny inline gap under the bar */
+    box-sizing: border-box;
+    min-width: 300px;
+    max-width: 95vw;
     min-height: 140px;
     max-height: 50vh;
-    padding: 7px;
+    padding: 10px 15px;
     border: 2px solid #80deea;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.97);
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+    background: rgba(255, 255, 255, 0.99);
     font-size: 18px;
     font-family: inherit;
     line-height: 1.4;
-    resize: both; /* was: vertical */
+    resize: both;
     outline: none;
-    box-shadow: 0 4px 12px rgba(0, 150, 180, 0.15);
+}
+
+#largePromptInput:focus {
+    box-shadow: inset 0 0 0 2px rgba(0, 172, 193, 0.2);
 }
 
 #largePromptInput.open {
     display: block;
-}
-
-#largePromptInput:focus {
-    border-color: #00acc1;
-    box-shadow: 0 0 0 2px rgba(0, 172, 193, 0.2);
 }
 
 /* LT button */

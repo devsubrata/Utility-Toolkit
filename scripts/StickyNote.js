@@ -101,7 +101,7 @@ if (!document.getElementById("stickyNote")) {
                 <button title="merge lines">⚟</button>
                 <button title="join line with semi-colon">;⚟</button>
                 <button title="Create an article">📰</button>
-                <input id="replaceInput" value=" ➜ ❗3" title="Input what to replace"/>
+                <input id="replaceInput" title="Input what to replace"/>
                 <button title="Find and Replace">FR</button>
                 <input type="checkbox" id="add-new-line" title="Add new line">
             </div>
@@ -612,68 +612,64 @@ if (!document.getElementById("stickyNote")) {
         });
     }
 
-    let lastNoteState = null; // { minimized: boolean, height: number }
-    function saveLastNoteState() {
-        const noteStyle = window.getComputedStyle(note);
-        lastNoteState = {
-            width: parseInt(noteStyle.width),
-            height: parseInt(noteStyle.height),
-            top: parseInt(noteStyle.top),
-            left: parseInt(noteStyle.left),
-        };
-    }
-    saveLastNoteState();
+    // let lastNoteState = null; // { minimized: boolean, height: number }
+    // function saveLastNoteState() {
+    //     const noteStyle = window.getComputedStyle(note);
+    //     lastNoteState = {
+    //         width: parseInt(noteStyle.width),
+    //         height: parseInt(noteStyle.height),
+    //         top: parseInt(noteStyle.top),
+    //         left: parseInt(noteStyle.left),
+    //     };
+    // }
+    // saveLastNoteState();
 
     /* Minimize main note button (stores prevHeight and toggles) */
-    minBtn.onclick = () => {
-        if (textarea.style.display === "none") {
-            textarea.style.display = "block";
-            note.style.height = lastNoteState.height + "px";
-            note.style.resize = "both";
-        } else {
-            // saveLastNoteState();
-            textarea.style.display = "none";
-            note.style.height = "45px";
-            note.style.resize = "none";
-        }
-    };
     // minBtn.onclick = () => {
     //     if (textarea.style.display === "none") {
     //         textarea.style.display = "block";
-    //         note.style.height = prevHeight + "px";
+    //         note.style.height = lastNoteState.height + "px";
     //         note.style.resize = "both";
     //     } else {
-    //         prevHeight = note.offsetHeight;
     //         textarea.style.display = "none";
     //         note.style.height = "45px";
     //         note.style.resize = "none";
     //     }
     // };
 
-    document.getElementById("toggleMinimizeLastStateBtn").onclick = () => {
-        if (!lastNoteState) return;
-        if (
-            textarea.style.display === "none" &&
-            note.style.left === "95px" &&
-            note.style.width === "800px" &&
-            note.style.top === window.innerHeight - 45 + "px"
-        ) {
-            textarea.style.display = "block";
-            note.style.top = lastNoteState.top + "px";
-            note.style.left = lastNoteState.left + "px";
-            note.style.width = lastNoteState.width + "px";
-            note.style.height = lastNoteState.height + "px";
-            note.style.resize = "both";
-        } else {
-            saveLastNoteState();
-            note.style.top = window.innerHeight - 45 + "px";
-            note.style.left = "95px";
-            note.style.width = "800px";
-            note.style.height = "45px";
-            textarea.style.display = "none";
-            note.style.resize = "none";
-        }
-    };
+    const noteControls = setupMinimizeToggle({
+        win: note,
+        body: textarea, // hidden inline, like your old code
+        minimizedHeight: 45, // same 45px bar as before
+        button: document.getElementById("toggleMinimizeLastStateBtn"),
+    });
+
+    minBtn.addEventListener("click", () => noteControls.toggle("inplace"));
+
+    // document.getElementById("toggleMinimizeLastStateBtn").onclick = () => {
+    //     if (!lastNoteState) return;
+    //     if (
+    //         textarea.style.display === "none" &&
+    //         note.style.left === "95px" &&
+    //         note.style.width === "800px" &&
+    //         note.style.top === window.innerHeight - 45 + "px"
+    //     ) {
+    //         textarea.style.display = "block";
+    //         note.style.top = lastNoteState.top + "px";
+    //         note.style.left = lastNoteState.left + "px";
+    //         note.style.width = lastNoteState.width + "px";
+    //         note.style.height = lastNoteState.height + "px";
+    //         note.style.resize = "both";
+    //     } else {
+    //         saveLastNoteState();
+    //         note.style.top = window.innerHeight - 45 + "px";
+    //         note.style.left = "95px";
+    //         note.style.width = "800px";
+    //         note.style.height = "45px";
+    //         textarea.style.display = "none";
+    //         note.style.resize = "none";
+    //     }
+    // };
 
     /* Close main note (optional save then remove) */
     closeBtn.addEventListener("click", () => {

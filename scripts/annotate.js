@@ -41,8 +41,8 @@ if (!document.getElementById("annotationToolbar")) {
         <button id="borderedCircle" title="Bordered Circle">🔘</button>
         <select id="line-type" class="line-type" title="Select line type"></select>
         <input type="number" id="brushSize" title="Adjust line, rect, brush, circle, stroke-width" min="1" max="50" value="2" />
-        <button id="typeText" title="Add text">T</button>
-        <button id="miniTextTool" title="Mini text tool">📝</button> 
+        <button id="whiteEraser" title="White color eraser">▆</button>
+        <button id="miniTextTool" title="Mini text tool">T</button> 
         <button id="insertImage" title="Insert Image">🖼️</button>
         <button id="undo" title="undo">↪️</button>
         <div class="opacity_control">
@@ -67,12 +67,17 @@ if (!document.getElementById("annotationToolbar")) {
                     <input type="checkbox" id="colorPaletteCheck" title="Use different colors"/>
                     <input type="number" id="colorBandNumber" title="Adjust colors number"  min="2" max="10" step="1" value="2" />
                 </div>
-                <button id="redo" title="redo">↩️</button>
                 <button id="parallelLines" title="Draw parallel lines">🟰</button>
+                <div class="borderRadiusContainer">
+                    <input type="checkbox" id="isBorderRadius" title="Apply border radius"/>
+                    <input type="number" id="borderRadiusNumber" title="Set border radius"  min="2" max="100" step="5" value="10" />
+                </div>
+                <button id="redo" title="redo">↩️</button>
                 <button id="brush" title="Brush">🖌️</button>
                 <button id="circle" title="Circle">◯</button>
                 <button id="filledCircle" title="Filled circle">⚫</button>
                 <button id="color_detector" title="Pick color from canvas">🔥</button>
+                <button id="typeText" title="Add formatted text">FT</button>
                 <button id="clear" title="Erase everything">🆑</button>
                 <button id="save" title="Take Snapshot">📸</button>
                 <button id="pasteBtn" title="Paste Image">🫙</button>
@@ -312,6 +317,7 @@ function injectCanvas() {
         miniTextTool: document.getElementById("miniTextTool"),
         pasteImage: document.getElementById("insertImage"),
         eraser: document.getElementById("eraser"),
+        whiteEraser: document.getElementById("whiteEraser"),
         eyeDropperTool: document.getElementById("color_detector"),
         circle: document.getElementById("circle"),
         filledCircle: document.getElementById("filledCircle"),
@@ -393,7 +399,7 @@ function injectCanvas() {
 
     //** Set Respective cursor
     function setCursor(tool) {
-        let crossCursorNeeded = ["Rectangle", "filledRectangle", "borderedRectangle", "parallelLines", "eraser"].includes(tool);
+        let crossCursorNeeded = ["Rectangle", "filledRectangle", "borderedRectangle", "parallelLines", "eraser", "whiteEraser"].includes(tool);
         if (!crossCursorNeeded) {
             canvas.style.cursor = "default";
             document.getElementById("crosshair")?.remove();
@@ -434,6 +440,10 @@ function injectCanvas() {
                 let isWhite = color1 === "rgba(255,255,255,1)";
                 if (isWhite) canvas.style.cursor = solidRectCursor("rgba(255,255,255,0.93)");
                 else canvas.style.cursor = solidRectCursor(color1);
+                infiniteCrossCursor(canvas, "cyan", 1);
+                break;
+            case "whiteEraser":
+                canvas.style.cursor = solidRectCursor("rgba(255,255,255,0.93)");
                 infiniteCrossCursor(canvas, "cyan", 1);
                 break;
             default:
@@ -500,6 +510,7 @@ function injectCanvas() {
             case "borderedCircle":
             case "highlighter":
             case "eraser":
+            case "whiteEraser":
                 snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
                 break;
             default:
@@ -544,26 +555,46 @@ function injectCanvas() {
             case "rectangle":
             case "filledRectangle":
             case "borderedRectangle":
+            case "whiteEraser":
             case "eraser":
                 ctx.putImageData(snapshot, 0, 0);
+
                 let width = pos.x - startX;
                 let height = pos.y - startY;
+
+                let applyBorderRadius = document.getElementById("isBorderRadius").checked;
+                let borderRadius = applyBorderRadius ? Number(document.getElementById("borderRadiusNumber").value) : 0;
+
+                // IMPORTANT: Always open a fresh subpath before doing any custom path work
+                if (currentTool !== "whiteEraser") ctx.beginPath();
+
                 if (currentTool === "rectangle") {
-                    ctx.strokeRect(startX, startY, width, height);
+                    ctx.roundRect(startX, startY, width, height, borderRadius);
+                    ctx.stroke();
                 } else if (currentTool === "filledRectangle") {
                     ctx.fillStyle = color2;
-                    ctx.fillRect(startX, startY, width, height);
+                    ctx.roundRect(startX, startY, width, height, borderRadius);
+                    ctx.fill();
                 } else if (currentTool === "borderedRectangle") {
                     const { r, g, b } = extractRGB(color2);
                     ctx.strokeStyle = `rgb(${r},${g},${b})`;
-                    ctx.strokeRect(startX, startY, width, height);
                     ctx.fillStyle = color1;
+                    // You only need to define the path ONCE!
+                    ctx.roundRect(startX, startY, width, height, borderRadius);
+                    // Always FILL first, then STROKE second.
+                    // This stops the fill color from overriding the inner half of your border line.
+                    ctx.fill();
+                    ctx.stroke();
+                } else if (currentTool === "whiteEraser") {
+                    ctx.fillStyle = "#ffffff";
                     ctx.fillRect(startX, startY, width, height);
                 } else {
                     ctx.fillStyle = color1;
-                    ctx.fillRect(startX, startY, width, height);
+                    ctx.roundRect(startX, startY, width, height, borderRadius);
+                    ctx.fill();
                 }
                 break;
+
             case "parallelLines":
                 ctx.putImageData(snapshot, 0, 0);
                 let hDistance = pos.x - startX;
@@ -772,6 +803,7 @@ function injectCanvas() {
     tools.borderedRectangle.addEventListener("click", () => setActiveTool("borderedRectangle"));
     tools.parallelLines.addEventListener("click", () => setActiveTool("parallelLines"));
     tools.eraser.addEventListener("click", () => setActiveTool("eraser"));
+    tools.whiteEraser.addEventListener("click", () => setActiveTool("whiteEraser"));
     tools.eyeDropperTool.addEventListener("click", () => setActiveTool("eyeDropperTool"));
     tools.typeText.addEventListener("click", () => {
         isTyping = true;
@@ -1269,11 +1301,13 @@ function injectCanvas() {
         }
         const preset1 = () => {
             opacity = 1;
-            color1 = `rgba(255,255,255,${opacity})`;
+            brushSize = 1;
+            color1 = `rgba(2,132,199,${opacity})`;
             document.querySelector(".color-picker-button").style.backgroundColor = color1;
             document.getElementById("opacity").value = opacity;
+            document.getElementById("brushSize").value = brushSize;
             color_opacity_control();
-            setActiveTool("eraser");
+            setActiveTool("rectangle");
         };
         const preset2 = (setOpacity, setBrushSize, rgb) => {
             opacity = setOpacity;
@@ -1304,12 +1338,12 @@ function injectCanvas() {
         };
 
         if (presetNumber === 0) preset1();
-        if (presetNumber === 1) preset2(1, 1, { r: 102, g: 1, b: 255 });
-        if (presetNumber === 2) preset2(0.5, 3, { r: 142, g: 1, b: 193 });
-        if (presetNumber === 3) preset3(0.2);
+        if (presetNumber === 1) preset2(0.5, 3, { r: 13, g: 148, b: 136 });
+        if (presetNumber === 2) preset3(0.2);
+        if (presetNumber === 3) preset2(1, 1, { r: 102, g: 1, b: 255 });
         if (presetNumber === 4) preset3(0.067, false);
     }
-    let presetNumber = 1;
+    let presetNumber = 0;
     document.getElementById("togglePreset").addEventListener("click", () => {
         togglePreset(presetNumber++);
         presetNumber %= 5;

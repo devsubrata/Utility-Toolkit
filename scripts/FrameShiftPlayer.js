@@ -326,9 +326,10 @@ if (!document.getElementById("frameShiftPlayer")) {
             return;
         }
         /* =========================
-            CSV BOOKMARK FILE
+            CSV / TXT BOOKMARK FILE
         ========================= */
-        if (file.name.toLowerCase().endsWith(".csv")) {
+        const lowerName = file.name.toLowerCase();
+        if (lowerName.endsWith(".csv") || lowerName.endsWith(".txt")) {
             importCSV(file);
             return;
         }
@@ -840,6 +841,52 @@ if (!document.getElementById("frameShiftPlayer")) {
         }
     }
 
+    // async function importCSV(dropFile) {
+    //     try {
+    //         let file;
+    //         if (!dropFile) {
+    //             const [fileHandle] = await window.showOpenFilePicker({
+    //                 types: [
+    //                     {
+    //                         description: "CSV file",
+    //                         accept: { "text/csv": [".csv", ".CSV"] },
+    //                     },
+    //                 ],
+    //                 multiple: false,
+    //             });
+    //             file = await fileHandle.getFile();
+    //         } else {
+    //             file = dropFile;
+    //         }
+
+    //         const reader = new FileReader();
+
+    //         reader.onload = function () {
+    //             const lines = reader.result.split("\n").slice(1);
+
+    //             bookmarks = [];
+
+    //             lines.forEach((line) => {
+    //                 if (!line.trim()) return;
+
+    //                 const [sl, time, ...nameParts] = line.split(",");
+    //                 const name = nameParts.join(", ").trim();
+
+    //                 bookmarks.push({
+    //                     id: Number(sl),
+    //                     time: Number(time),
+    //                     name,
+    //                 });
+    //             });
+    //             if (dropFile) createBookmarkDisplay();
+    //             else renderBookmarkTable();
+    //         };
+
+    //         reader.readAsText(file);
+    //     } catch (err) {
+    //         console.log("Import cancelled or failed:", err);
+    //     }
+    // }
     async function importCSV(dropFile) {
         try {
             let file;
@@ -847,8 +894,11 @@ if (!document.getElementById("frameShiftPlayer")) {
                 const [fileHandle] = await window.showOpenFilePicker({
                     types: [
                         {
-                            description: "CSV file",
-                            accept: { "text/csv": [".csv", ".CSV"] },
+                            description: "CSV or bookmark text file",
+                            accept: {
+                                "text/csv": [".csv", ".CSV"],
+                                "text/plain": [".txt", ".TXT"],
+                            },
                         },
                     ],
                     multiple: false,
@@ -858,25 +908,12 @@ if (!document.getElementById("frameShiftPlayer")) {
                 file = dropFile;
             }
 
+            const isTxt = file.name.toLowerCase().endsWith(".txt");
             const reader = new FileReader();
 
             reader.onload = function () {
-                const lines = reader.result.split("\n").slice(1);
+                bookmarks = isTxt ? parseTxtBookmarks(reader.result) : parseCsvBookmarks(reader.result);
 
-                bookmarks = [];
-
-                lines.forEach((line) => {
-                    if (!line.trim()) return;
-
-                    const [sl, time, ...nameParts] = line.split(",");
-                    const name = nameParts.join(", ").trim();
-
-                    bookmarks.push({
-                        id: Number(sl),
-                        time: Number(time),
-                        name,
-                    });
-                });
                 if (dropFile) createBookmarkDisplay();
                 else renderBookmarkTable();
             };
@@ -885,6 +922,51 @@ if (!document.getElementById("frameShiftPlayer")) {
         } catch (err) {
             console.log("Import cancelled or failed:", err);
         }
+    }
+
+    // Existing CSV logic, unchanged: sl,timestamp,bookmark_name
+    function parseCsvBookmarks(text) {
+        const result = [];
+        text.split("\n")
+            .slice(1)
+            .forEach((line) => {
+                if (!line.trim()) return;
+
+                const [sl, time, ...nameParts] = line.split(",");
+                const name = nameParts.join(", ").trim();
+
+                result.push({
+                    id: Number(sl),
+                    time: Number(time),
+                    name,
+                });
+            });
+        return result;
+    }
+
+    // New: "MM:SS name" or "HH:MM:SS name" (also tolerates "[MM:SS](url) name")
+    function parseTxtBookmarks(text) {
+        const lineRe = /^\s*\[?(\d{1,2}(?::\d{2}){1,2})\]?(?:\([^)]*\))?\s+(.*?)\s*$/;
+        const result = [];
+
+        text.split(/\r?\n/).forEach((line) => {
+            if (!line.trim()) return;
+
+            const match = line.match(lineRe);
+            if (!match) {
+                console.log("Skipping unrecognized line:", line);
+                return;
+            }
+
+            const seconds = match[1].split(":").reduce((total, part) => total * 60 + Number(part), 0);
+
+            result.push({
+                id: result.length + 1,
+                time: seconds,
+                name: match[2],
+            });
+        });
+        return result;
     }
 
     // TODO:----------notification timer---------------

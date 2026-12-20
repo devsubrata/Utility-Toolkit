@@ -1,27 +1,15 @@
 // Draggable playlist window for an existing <iframe id="youtubePlayer">.
+// Several named playlists (saved in the browser) + export / import to a JSON file.
 // Add videos from your own button:  ytPlaylist.add(urlOrId, title)
 (() => {
-    const STORE_KEY = "ytPlaylist";
+    const STORE_KEY = "ytPlaylists";
+    const OLD_KEY = "ytPlaylist"; // old single-playlist storage, migrated once into "Default"
     const IFRAME_ID = "youtubePlayer";
     let panel = null;
-    let list = read();
+    let data = load(); // { current: "name", playlists: [{ name, videos: [{ id, title }] }] }
+    let list = active().videos; // videos of the selected playlist
 
-    function read() {
-        try {
-            const saved = JSON.parse(localStorage.getItem(STORE_KEY));
-            return Array.isArray(saved) ? saved : [];
-        } catch {
-            return [];
-        }
-    }
-
-    function save() {
-        try {
-            localStorage.setItem(STORE_KEY, JSON.stringify(list));
-        } catch {
-            alert("Could not save the playlist.");
-        }
-    }
+    // ---------- Helpers ----------
 
     // Accepts a video ID, or a watch / youtu.be / embed / shorts / live URL.
     function extractId(text) {
@@ -30,6 +18,249 @@
         const match = value.match(/(?:[?&]v=|youtu\.be\/|\/(?:embed|shorts|live)\/)([\w-]{11})(?![\w-])/);
         return match ? match[1] : null;
     }
+
+    // Keeps only valid, unique videos: [{ id, title }]. Also used to check imported files.
+    function cleanVideos(items) {
+        const seen = new Set();
+        return (Array.isArray(items) ? items : []).flatMap((v) => {
+            const id = extractId(typeof v === "string" ? v : v?.id);
+            if (!id || seen.has(id)) return [];
+            seen.add(id);
+            const title = (typeof v?.title === "string" && v.title.trim()) || "Video " + seen.size;
+            return [{ id, title }];
+        });
+    }
+
+    // ---------- Storage ----------
+
+    function load() {
+        let playlists = [];
+        let current = null;
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+            if (saved && Array.isArray(saved.playlists)) {
+                playlists = saved.playlists
+                    .filter((p) => p && typeof p.name === "string" && p.name)
+                    .map((p) => ({ name: p.name, videos: cleanVideos(p.videos) }));
+                current = saved.current;
+            }
+        } catch {}
+        if (!playlists.length) {
+            let old = [];
+            try {
+                old = JSON.parse(localStorage.getItem(OLD_KEY));
+            } catch {}
+            playlists = [{ name: "Default", videos: cleanVideos(old) }];
+        }
+        if (!playlists.some((p) => p.name === current)) current = playlists[0].name;
+        return { current, playlists };
+    }
+
+    function save() {
+        try {
+            localStorage.setItem(STORE_KEY, JSON.stringify(data));
+        } catch {
+            alert("Could not save the playlist.");
+        }
+    }
+
+    // ---------- Playlist management ----------
+
+    function active() {
+        return data.playlists.find((p) => p.name === data.current);
+    }
+
+    function nameExists(name) {
+        return data.playlists.some((p) => p.name === name);
+    }
+
+    function uniqueName(base) {
+        let name = base;
+        let n = 2;
+        while (nameExists(name)) name = `${base} (${n++})`;
+        return name;
+    }
+
+    function updateTitle() {
+        const el = panel?.querySelector("#plName");
+        if (!el) return;
+        el.textContent = "🎵 " + data.current;
+        el.title = data.current;
+    }
+
+    function select(name) {
+        data.current = name;
+        list = active().videos;
+        save();
+        render();
+        updateTitle();
+        closeMenu();
+    }
+
+    function newPlaylist() {
+        closeMenu();
+        const name = prompt("New playlist name:", uniqueName("Playlist " + (data.playlists.length + 1)))?.trim();
+        if (!name) return;
+        if (nameExists(name)) return alert(`A playlist named "${name}" already exists.`);
+        data.playlists.push({ name, videos: [] });
+        select(name);
+    }
+
+    function renamePlaylist() {
+        closeMenu();
+        const old = data.current;
+        const name = prompt("Rename playlist:", old)?.trim();
+        if (!name || name === old) return;
+        if (nameExists(name)) return alert(`A playlist named "${name}" already exists.`);
+        active().name = name;
+        data.current = name;
+        save();
+        updateTitle();
+    }
+
+    function deletePlaylist() {
+        closeMenu();
+        if (data.playlists.length < 2) return alert("You need at least one playlist.");
+        if (!confirm(`Delete the playlist "${data.current}"?`)) return;
+        const i = data.playlists.indexOf(active());
+        data.playlists.splice(i, 1);
+        select(data.playlists[Math.min(i, data.playlists.length - 1)].name);
+    }
+
+    // ---------- Export / Import ----------
+
+    function download(filename, obj) {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportLists(all) {
+        closeMenu();
+        const playlists = all ? data.playlists : [active()];
+        const filename = all ? "ytPlaylists-all.json" : data.current.replace(/[\\/:*?"<>|]+/g, "_") + ".json";
+        download(filename, { app: "ytPlaylist", version: 1, playlists });
+    }
+
+    // Understands our own export (one or many playlists) and a plain array of videos / IDs.
+    function parseImport(json, fileName) {
+        const fallback = fileName.replace(/\.[^.]+$/, "").trim() || "Imported";
+        const items = Array.isArray(json)
+            ? [{ name: fallback, videos: json }]
+            : Array.isArray(json?.playlists)
+              ? json.playlists
+              : Array.isArray(json?.videos)
+                ? [{ name: json.name, videos: json.videos }]
+                : [];
+        return items
+            .filter((p) => p && typeof p === "object")
+            .map((p) => ({ name: (typeof p.name === "string" && p.name.trim()) || fallback, videos: cleanVideos(p.videos) }));
+    }
+
+    // Imported playlists are added next to the existing ones (a name clash gets "(2)"), and the first one is opened.
+    function importLists() {
+        closeMenu();
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".json,application/json";
+        input.onchange = async () => {
+            const file = input.files[0];
+            if (!file) return;
+            try {
+                const items = parseImport(JSON.parse(await file.text()), file.name);
+                if (!items.length) throw new Error("empty");
+                let first = null;
+                for (const { name, videos } of items) {
+                    const unique = uniqueName(name);
+                    data.playlists.push({ name: unique, videos });
+                    first ??= unique;
+                }
+                select(first);
+            } catch {
+                alert("Could not import: this is not a valid playlist file.");
+            }
+        };
+        input.click();
+    }
+
+    // ---------- Dropdown menu (lives inside the head) ----------
+
+    function buildMenu() {
+        const menu = panel.querySelector(".menu");
+        menu.replaceChildren();
+
+        const items = document.createElement("div");
+        items.className = "items";
+        data.playlists.forEach((p) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = p.name === data.current ? "current" : "";
+            b.textContent = `${p.name === data.current ? "✓ " : ""}${p.name} (${p.videos.length})`;
+            b.title = p.name;
+            b.onclick = () => select(p.name);
+            items.appendChild(b);
+        });
+        menu.appendChild(items);
+
+        menu.appendChild(document.createElement("hr"));
+
+        const playlistBtnContainer = document.createElement("div");
+        Object.assign(playlistBtnContainer.style, {
+            display: "flex",
+            justifyContent: "center",
+            gap: "3px",
+        });
+
+        const btnStyles = {
+            cursor: "pointer",
+            backgroundColor: "#eee",
+            padding: "1px 3px",
+            borderRadius: "3px",
+        };
+        [
+            ["➕", "Create New playlist", newPlaylist],
+            ["✏️", "Rename this playlist", renamePlaylist],
+            ["🗑️", "Delete this playlist", deletePlaylist],
+            ["📤", "Export this playlist", () => exportLists(false)],
+            ["📤", "Export all playlists", () => exportLists(true)],
+            ["📥", "Import from file…", importLists],
+        ].forEach(([text, title, fn]) => {
+            const b = document.createElement("span");
+            Object.assign(b.style, btnStyles);
+
+            b.textContent = text;
+            b.title = title;
+            b.onclick = fn;
+            playlistBtnContainer.appendChild(b);
+        });
+        menu.appendChild(playlistBtnContainer);
+    }
+
+    function openMenu() {
+        buildMenu();
+        const menu = panel.querySelector(".menu");
+        const r = panel.querySelector("#playlistMenuBtn").getBoundingClientRect();
+        menu.style.display = "block";
+        const h = menu.offsetHeight;
+        const below = innerHeight - r.bottom - 8;
+        const above = r.top - 8;
+        // Opens under the button; flips above it when there is no room below.
+        const top = h <= below || below >= above ? r.bottom + 4 : r.top - h - 4;
+        menu.style.top = Math.max(8, top) + "px";
+        menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + "px";
+    }
+
+    function closeMenu() {
+        const menu = panel?.querySelector(".menu");
+        if (menu) menu.style.display = "none";
+    }
+
+    // ---------- Videos ----------
 
     // With no arguments, adds what is in #videoInput (or else the playing video).
     function add(urlOrId, title) {
@@ -116,9 +347,9 @@
             <style>
                 .ytpl {
                     position: fixed;
-                    top: calc(100vh - 195px);
-                    left: 455px;
-                    width: 400px;
+                    top: 100px;
+                    right: 100px;
+                    width: 700px;
                     max-width: calc(100vw - 16px);
                     max-height: calc(100vh - 20px);
                     z-index: 2147483647;
@@ -146,6 +377,7 @@
                     display: flex;
                     justify-content: space-between;
                     align-items: center;
+                    gap: 6px;
                     padding: 6px 10px;
                     background: #222;
                     color: #fff;
@@ -153,9 +385,24 @@
                     user-select: none;
                     touch-action: none;
                 }
+                .ytpl .head > span {
+                    flex: 1 1 auto;
+                    min-width: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+                .ytpl .head > div {
+                    flex: none;
+                    display: flex;
+                    gap: 2px;
+                }
+                .ytpl .head > button {
+                    flex: none;
+                }
                 .ytpl .body {
                     padding: 8px;
-                    height: 100%;
+                    height: 95%;
                     overflow-y: auto;
                 }
                 .ytpl table {
@@ -195,12 +442,6 @@
                     min-height: 0 !important;
                     resize: none;
                 }
-                .ytpl .head {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    gap:6px;
-                }
                 .ytpl tbody tr.playing td {
                     background: #e0e7ff;
                     color: #312e81;
@@ -214,15 +455,62 @@
                     content: "▶ ";
                     font-size: 10px;
                 }
+
+                /* Playlist drop-down. Fixed position so the window's overflow never clips it. */
+                .ytpl .menu {
+                    display: none;
+                    position: fixed;
+                    z-index: 1;
+                    min-width: 220px;
+                    max-width: min(320px, calc(100vw - 16px));
+                    padding: 4px;
+                    background: #fff;
+                    color: #222;
+                    border: 1px solid #999;
+                    border-radius: 6px;
+                    box-shadow: 0 6px 20px #0005;
+                    cursor: default;
+                    text-align: left;
+                }
+                .ytpl .menu .items {
+                    max-height: 35vh;
+                    overflow-y: auto;
+                }
+                .ytpl .menu button {
+                    display: block;
+                    width: 100%;
+                    padding: 6px 8px;
+                    border: 0;
+                    background: none;
+                    text-align: left;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+                .ytpl .menu button:hover {
+                    background: #eef2ff;
+                }
+                .ytpl .menu button.current {
+                    background: #e0e7ff;
+                    font-weight: 700;
+                }
+                .ytpl .menu hr {
+                    border: 0;
+                    border-top: 1px solid #ddd;
+                    margin: 4px 0;
+                }
             </style>
             <div class="head">
-                <span>🎵 Playlist</span>
+                <span id="plName"></span>
                 <div>
+                    <button type="button" id="playlistMenuBtn" title="Playlists">📂</button>
                     <button type="button" id="loadPrevVideo" title="Load Previous Video">⬅️</button>
                     <button type="button" id="loadNextVideo" title="Load Next Video">➡️</button>
                     <button type="button" id="toggleAutoPlay" title="Auto Play On/Off">🔁</button>
                 </div>
                 <button type="button" id="minimizePlaylistBtn" title="Minimize">—</button>
+                <button type="button" id="closePlaylistBtn" title="close">❌</button>
+                <div class="menu" id="playlistMenu"></div>
             </div>
             <div class="body">
                 <table>
@@ -250,6 +538,32 @@
         panel.addEventListener("keydown", (e) => e.stopPropagation());
         const head = panel.querySelector(".head");
         head.querySelector("#minimizePlaylistBtn").onclick = () => panel.classList.toggle("min");
+        head.querySelector("#closePlaylistBtn").onclick = () => {
+            const shown = panel.classList.toggle("yt-show");
+            document.getElementById("togglePlayList").classList.toggle("is-off", !shown);
+        };
+
+        // ---------- Playlist drop-down ----------
+        const menu = head.querySelector("#playlistMenu");
+        const menuBtn = head.querySelector("#playlistMenuBtn");
+        menu.onpointerdown = (e) => e.stopPropagation(); // clicking the menu must not start a window drag
+        menuBtn.onclick = () => (menu.style.display === "block" ? closeMenu() : openMenu());
+        // Close on any outside click, Escape, or resize.
+        document.addEventListener(
+            "pointerdown",
+            (e) => {
+                if (!e.target.closest?.("#playlistMenu, #playlistMenuBtn")) closeMenu();
+            },
+            true,
+        );
+        document.addEventListener(
+            "keydown",
+            (e) => {
+                if (e.key === "Escape") closeMenu();
+            },
+            true,
+        );
+        window.addEventListener("resize", closeMenu);
 
         // Drag by the title bar.
         head.onpointerdown = (e) => {
@@ -299,13 +613,13 @@
             const iframe = document.getElementById(IFRAME_ID);
             if (!iframe || e.source !== iframe.contentWindow) return;
             if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
-            let data;
+            let msg;
             try {
-                data = JSON.parse(e.data);
+                msg = JSON.parse(e.data);
             } catch {
                 return;
             }
-            const state = data.info?.playerState;
+            const state = msg.info?.playerState;
             if (state === 1) wasPlaying = true;
             if (state !== 0 || !wasPlaying) return;
             wasPlaying = false; // advance only once per video
@@ -339,11 +653,16 @@
             attributeFilter: ["src"],
         });
 
+        updateTitle();
         render();
     }
 
     function toggle() {
-        if (panel) ((panel.hidden = !panel.hidden), (panel.style.display = panel.hidden ? "none" : ""));
+        if (panel) {
+            panel.hidden = !panel.hidden;
+            panel.style.display = panel.hidden ? "none" : "";
+            closeMenu();
+        }
     }
 
     // "Add to Playlist" buttons on video cards, including cards created later.

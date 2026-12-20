@@ -22,6 +22,7 @@ if (!document.getElementById("openPlayer")) {
             </div>
             <div>
                 <span class="minimize-btn ctrl" title="minimize">—</span>
+                <button id="toggleMusicPlayerLastStateBtn" class="ctrl">☀</button>
                 <span class="close-btn ctrl" title="Close">❌</span>
             </div>
         </div>
@@ -67,6 +68,10 @@ if (!document.getElementById("openPlayer")) {
                 <button id="forwardBtn">⏩</button>
                 <button id="repeatCurrent" title="Repeat current song">🔂</button>
                 <button id="loopToggle" title="repeat playlist">⇄</button>
+                <div style="display: flex;">
+                    <input type=checkbox id="disableListClick" title="enable / disable list-item click">
+                    <span>&nbsp;LC</span>
+                </div>
             </div>
             <ul id="playlist" class="list-group"></ul>
         </div>
@@ -388,6 +393,7 @@ if (!document.getElementById("openPlayer")) {
             li.classList.add("list-group-item");
 
             li.onclick = async () => {
+                if (document.getElementById("disableListClick").checked) return;
                 currentIndex = index;
                 playSongFromIndex(currentIndex);
             };
@@ -523,7 +529,13 @@ if (!document.getElementById("openPlayer")) {
         renderPlaylist();
     });
 
-    minimizeWindow(player.querySelector(".minimize-btn"), player);
+    // minimizeWindow(player.querySelector(".minimize-btn"), player);
+
+    const playerControls = setupMinimizeToggle({
+        win: player,
+        button: document.getElementById("toggleMusicPlayerLastStateBtn"),
+    });
+    player.querySelector(".minimize-btn").addEventListener("click", () => playerControls.toggle("inplace"));
     closeWindow(player.querySelector(".close-btn"), player, null);
 
     //* For script loading

@@ -58,6 +58,8 @@
             }
             .ytbm .body {
                 padding: 8px;
+                height: 95%;
+                max-height: 800px;
             }
             .ytbm .yt-navigation-bar {
                 display: flex;
@@ -75,7 +77,7 @@
                 background: #ddd;
             }
             .ytbm .scroll {
-                max-height: 320px;
+                height: 100%;
                 overflow: auto;
             }
             .ytbm table {
@@ -138,7 +140,10 @@
         </style>
         <div class="head">
             <span>🔖 Bookmarks and Navigation</span>
-            <button type="button" data-min title="Minimize">—</button>
+            <div>
+                <button type="button" data-min title="Minimize">—</button>
+                <button type="button" id="closeBookmarkBtn">❌</button>
+            </div>
         </div>
         <div class="body">
             <div class="yt-navigation-bar">
@@ -151,6 +156,7 @@
                     <button type="button" id="yt-captureBtn" title="Take Snapshot">📸</button>
                     <button type="button" id="exportYtBookmark" title="Export bookmark">📤</button>
                     <button type="button" id="importYtBookmark" title="Import bookmark">📥</button>
+                    <button type="button" id="openBookmarkCreator" title="Create Bookmarks">🏷️</button>
                     <button type="button" data-add title="Add bookmark">🔖</button>
                 </div>
             </div>
@@ -195,6 +201,11 @@
             head.onlostpointercapture = () => {
                 head.onpointermove = null;
             };
+        };
+
+        head.querySelector("#closeBookmarkBtn").onclick = () => {
+            const shown = panel.classList.toggle("yt-show");
+            document.getElementById("toggleBookmarks").classList.toggle("is-off", !shown);
         };
 
         // ---------- Storage ----------
@@ -562,6 +573,27 @@
             return rows.filter((r) => r.some((c) => c.trim() !== ""));
         }
 
+        // Converts "MM:SS name" / "HH:MM:SS name" lines (also "[MM:SS](url) name")
+        // into the same shape parseCsv returns: [header, ...rows]
+        function parseTxt(text) {
+            const lineRe = /^\s*\[?(\d{1,2}(?::\d{2}){1,2})\]?(?:\([^)]*\))?\s+(.*?)\s*$/;
+            const rows = [];
+
+            text.replace(/^\uFEFF/, "")
+                .split(/\r?\n/)
+                .forEach((line) => {
+                    if (!line.trim()) return;
+                    const match = line.match(lineRe);
+                    if (!match) return; // skip unrecognized lines
+
+                    const seconds = match[1].split(":").reduce((total, part) => total * 60 + Number(part), 0);
+
+                    rows.push([String(rows.length + 1), String(seconds), match[2]]);
+                });
+
+            return [["sl", "timestamp", "bookmark_name"], ...rows];
+        }
+
         // Accepts seconds (228.261492) or m:ss / h:mm:ss.
         function toSeconds(text) {
             const value = String(text || "").trim();
@@ -587,9 +619,11 @@
         async function importFile(file) {
             const id = videoId;
             if (!id) return alert("Load a video first.");
-            if (!/\.csv$/i.test(file.name)) return alert("Please choose a .csv file.");
+            if (!/\.(csv|txt)$/i.test(file.name)) return alert("Please choose a .csv or .txt file.");
 
-            const [header = [], ...rows] = parseCsv(await file.text());
+            const text = await file.text();
+            const [header = [], ...rows] = /\.txt$/i.test(file.name) ? parseTxt(text) : parseCsv(text);
+
             const names = header.map((h) => h.trim().toLowerCase());
             const timeCol = names.indexOf("timestamp");
             const nameCol = names.indexOf("bookmark_name");
@@ -615,13 +649,14 @@
         function importBookmarks() {
             const picker = document.createElement("input");
             picker.type = "file";
-            picker.accept = ".csv,text/csv";
+            picker.accept = ".csv,.txt,text/csv,text/plain";
             picker.onchange = () => picker.files[0] && importFile(picker.files[0]);
             picker.click();
         }
 
         panel.querySelector("#exportYtBookmark").onclick = exportBookmarks;
         panel.querySelector("#importYtBookmark").onclick = importBookmarks;
+        panel.querySelector("#openBookmarkCreator").onclick = openBookmarkCreatorWindow;
 
         // ---------- Drag and drop ----------
         const hasFiles = (e) => e.dataTransfer?.types.includes("Files");
@@ -649,6 +684,659 @@
             const file = e.dataTransfer.files[0];
             if (file) importFile(file);
         });
+
+        //TODO:---------------Bookmark Creator window
+        /* =========================================================
+    BOOKMARK CREATOR
+    Draggable / resizable editor window opened by #openBookmarkCreator.
+    Paste YouTube chapter text, clean it up (Find & Replace etc.),
+    then press "Load" -> builds a .txt File and calls importFile(file).
+
+    Needs these existing globals from your app:
+        importFile(file)   (async)
+        parseTxt(text)     (optional, only used for the live "N bookmarks" count)
+   ========================================================= */
+        function openBookmarkCreatorWindow() {
+            const bookmarkWindow = document.getElementById("bookmarkCreatorWindow");
+            if (bookmarkWindow) return;
+
+            let win = null;
+            window.__bmcZ = window.__bmcZ || 30000;
+
+            /* ---------- styles (injected once) ---------- */
+            function injectStyle() {
+                if (document.getElementById("bmc-style")) return;
+                const css = `
+                    .bmc-win {
+                    --bg: #1e1f24;
+                    --bg2: #2a2c33;
+                    --bd: #3d4048;
+                    --fg: #e6e6e6;
+                    --mut: #9aa0aa;
+                    --acc: #4e8cff;
+                    --accfg: #fff;
+                    --hover: rgba(255, 255, 255, 0.1);
+                    --on: rgba(78, 140, 255, 0.28);
+                    --shadow: rgba(0, 0, 0, 0.45);
+                    position: fixed;
+                    top: 80px;
+                    left: 80px;
+                    width: 700px;
+                    height: 525px;
+                    min-width: 420px;
+                    min-height: 320px;
+                    display: none;
+                    flex-direction: column;
+                    background: var(--bg);
+                    color: var(--fg);
+                    border: 1px solid var(--bd);
+                    border-radius: 8px;
+                    box-shadow: 0 12px 40px var(--shadow);
+                    overflow: hidden;
+                    resize: both;
+                    z-index: 30000;
+                    font:
+                        15px/1.4 system-ui,
+                        -apple-system,
+                        "Segoe UI",
+                        sans-serif;
+                }
+                /* ---- Theme 2: Light ---- */
+                .bmc-win[data-theme="light"] {
+                    --bg: #ffffff;
+                    --bg2: #f1f3f6;
+                    --bd: #d3d8df;
+                    --fg: #1d2330;
+                    --mut: #667085;
+                    --acc: #2563eb;
+                    --accfg: #fff;
+                    --hover: rgba(0, 0, 0, 0.07);
+                    --on: rgba(37, 99, 235, 0.16);
+                    --shadow: rgba(16, 24, 40, 0.25);
+                }
+                /* ---- Theme 3: Midnight (deep navy + teal) ---- */
+                .bmc-win[data-theme="midnight"] {
+                    --bg: #0b1220;
+                    --bg2: #111b2e;
+                    --bd: #22314d;
+                    --fg: #d6e4ff;
+                    --mut: #7f93b5;
+                    --acc: #2dd4bf;
+                    --accfg: #04201c;
+                    --hover: rgba(45, 212, 191, 0.12);
+                    --on: rgba(45, 212, 191, 0.25);
+                    --shadow: rgba(0, 0, 0, 0.6);
+                }
+                .bmc-win * {
+                    box-sizing: border-box;
+                }
+                .bmc-title {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 8px 10px 8px 14px;
+                    background: var(--bg2);
+                    border-bottom: 1px solid var(--bd);
+                    cursor: move;
+                    user-select: none;
+                    touch-action: none;
+                    font-weight: 600;
+                    font-size: 16px;
+                }
+                .bmc-title button {
+                    cursor: pointer;
+                }
+                .bmc-bar {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 4px;
+                    align-items: center;
+                    padding: 6px 8px;
+                    background: var(--bg2);
+                    border-bottom: 1px solid var(--bd);
+                }
+                .bmc-win button {
+                    background: transparent;
+                    color: var(--fg);
+                    border: 1px solid transparent;
+                    border-radius: 5px;
+                    padding: 4px 9px;
+                    font: inherit;
+                    cursor: pointer;
+                    min-height: 32px;
+                }
+                .bmc-win button:hover {
+                    background: var(--hover);
+                    border-color: var(--bd);
+                }
+                .bmc-win button.on {
+                    background: var(--on);
+                    border-color: var(--acc);
+                }
+                .bmc-sep {
+                    width: 1px;
+                    height: 20px;
+                    background: var(--bd);
+                    margin: 0 4px;
+                }
+                .bmc-find {
+                    display: none;
+                    flex-direction: column;
+                    gap: 5px;
+                    padding: 8px;
+                    background: var(--bg2);
+                    border-bottom: 1px solid var(--bd);
+                }
+                .bmc-find.show {
+                    display: flex;
+                }
+                .bmc-row {
+                    display: flex;
+                    gap: 4px;
+                    align-items: center;
+                }
+                .bmc-win input[type="text"] {
+                    flex: 1;
+                    min-width: 0;
+                    background: var(--bg);
+                    color: var(--fg);
+                    border: 1px solid var(--bd);
+                    border-radius: 5px;
+                    padding: 6px 8px;
+                    font: inherit;
+                }
+                .bmc-win input[type="text"]:focus {
+                    outline: 1px solid var(--acc);
+                }
+                .bmc-win input.bad {
+                    border-color: #e5484d;
+                    outline: 1px solid #e5484d;
+                }
+                .bmc-count {
+                    color: var(--mut);
+                    min-width: 96px;
+                    text-align: right;
+                    font-size: 13px;
+                }
+                .bmc-edit {
+                    position: relative;
+                    flex: 1;
+                    min-height: 0;
+                    background: var(--bg);
+                }
+                .bmc-win textarea,
+                .bmc-back-in {
+                    padding: 10px 12px;
+                    font:
+                        16px/26px ui-monospace,
+                        Menlo,
+                        Consolas,
+                        monospace;
+                    white-space: pre;
+                }
+                .bmc-win textarea {
+                    position: absolute;
+                    inset: 0;
+                    width: 100%;
+                    height: 100%;
+                    resize: none;
+                    border: 0;
+                    outline: 0;
+                    overflow: auto;
+                    background: transparent;
+                    color: var(--fg);
+                }
+                .bmc-back {
+                    position: absolute;
+                    inset: 0;
+                    overflow: hidden;
+                    pointer-events: none;
+                }
+                .bmc-back-in {
+                    color: transparent;
+                    will-change: transform;
+                }
+                .bmc-back mark {
+                    background: rgba(255, 196, 0, 0.4);
+                    color: transparent;
+                    border-radius: 2px;
+                }
+                .bmc-back mark.cur {
+                    background: rgba(255, 140, 0, 0.75);
+                } /* active match */
+
+                .bmc-foot {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                    padding: 8px 22px 8px 12px;
+                    background: var(--bg2);
+                    border-top: 1px solid var(--bd);
+                }
+                .bmc-status {
+                    color: var(--mut);
+                    font-size: 13px;
+                }
+                .bmc-win button.bmc-load {
+                    background: var(--acc);
+                    color: var(--accfg);
+                    font-weight: 600;
+                    padding: 5px 18px;
+                }
+                .bmc-win button.bmc-load:hover {
+                    filter: brightness(1.1);
+                    background: var(--acc);
+                }
+
+                `;
+                const s = document.createElement("style");
+                s.id = "bmc-style";
+                s.textContent = css;
+                document.head.appendChild(s);
+            }
+
+            /* ---------- build the window ---------- */
+            function build() {
+                injectStyle();
+                const w = document.createElement("div");
+                w.className = "bmc-win";
+                w.id = "bookmarkCreatorWindow";
+                w.innerHTML = `
+                    <div class="bmc-title">
+                        <span>🏷️ Bookmark Creator</span>
+                        <button type="button" data-a="close" title="Close">✕</button>
+                    </div>
+                    <div class="bmc-bar">
+                        <button type="button" data-a="undo" title="Undo (Ctrl+Z)">↶</button>
+                        <button type="button" data-a="redo" title="Redo (Ctrl+Y)">↷</button>
+                        <span class="bmc-sep"></span>
+                        <button type="button" data-a="cut" title="Cut (Ctrl+X)">✂</button>
+                        <button type="button" data-a="copy" title="Copy (Ctrl+C)">⧉</button>
+                        <button type="button" data-a="paste" title="Paste (Ctrl+V)">📋</button>
+                        <button type="button" data-a="delete" title="Delete selection (or current line if nothing is selected)">🗑</button>
+                        <button type="button" data-a="clear" title="Clear all text">🚫</button>
+                        <button type="button" data-a="selectall" title="Select all (Ctrl+A)">Select all</button>
+                        <span class="bmc-sep"></span>
+                        <button type="button" data-a="findtoggle" title="Find & Replace (Ctrl+F / Ctrl+H)">🔍 Find &amp; Replace</button>
+                        <button type="button" data-a="clean" title="Remove dashes after the timestamp, trim trailing spaces">✨ Clean</button>
+                        <button type="button" data-a="theme" title="Switch theme">🎨</button>
+                    </div>
+                    <div class="bmc-find">
+                        <div class="bmc-row">
+                            <input type="text" class="bmc-q" placeholder="Find" spellcheck="false">
+                            <button type="button" data-o="case" title="Match case">Aa</button>
+                            <button type="button" data-o="word" title="Whole word">ab</button>
+                            <button type="button" data-o="regex" title="Use regular expression">.*</button>
+                            <button type="button" data-a="prev" title="Previous (Shift+Enter)">↑</button>
+                            <button type="button" data-a="next" title="Next (Enter)">↓</button>
+                            <span class="bmc-count"></span>
+                        </div>
+                        <div class="bmc-row">
+                            <input type="text" class="bmc-r" placeholder="Replace" spellcheck="false">
+                            <button type="button" data-a="replace" title="Replace">Replace</button>
+                            <button type="button" data-a="replaceall" title="Replace all">Replace all</button>
+                        </div>
+                    </div>
+                    <div class="bmc-edit">
+                        <div class="bmc-back"><div class="bmc-back-in"></div></div>
+                        <textarea spellcheck="false" wrap="off" placeholder="Paste YouTube chapter text here…"></textarea>
+                    </div>
+                    <div class="bmc-foot">
+                        <span class="bmc-status"></span>
+                        <button type="button" class="bmc-load" data-a="load" title="Create a .txt file from this text and import it">Load</button>
+                    </div>
+                `;
+                document.body.appendChild(w);
+                const THEMES = ["dark", "light", "midnight"];
+                let saved = "dark";
+                try {
+                    saved = localStorage.getItem("bmc-theme") || "dark";
+                } catch (e) {}
+                w.dataset.theme = THEMES.includes(saved) ? saved : "dark";
+
+                const $ = (sel) => w.querySelector(sel);
+                const ta = $("textarea");
+                const backIn = $(".bmc-back-in");
+                let lastMs = [];
+                const findBox = $(".bmc-find");
+                const qIn = $(".bmc-q");
+                const rIn = $(".bmc-r");
+                const countEl = $(".bmc-count");
+                const statusEl = $(".bmc-status");
+                const opts = { case: false, word: false, regex: false };
+
+                /* ----- dragging (title bar) ----- */
+                const title = $(".bmc-title");
+                title.addEventListener("pointerdown", (e) => {
+                    if (e.target.closest("button")) return;
+                    const r = w.getBoundingClientRect();
+                    const dx = e.clientX - r.left,
+                        dy = e.clientY - r.top;
+                    title.setPointerCapture(e.pointerId);
+                    const move = (ev) => {
+                        const x = Math.min(Math.max(0, ev.clientX - dx), innerWidth - 80);
+                        const y = Math.min(Math.max(0, ev.clientY - dy), innerHeight - 40);
+                        w.style.left = x + "px";
+                        w.style.top = y + "px";
+                    };
+                    const up = () => {
+                        title.removeEventListener("pointermove", move);
+                        title.removeEventListener("pointerup", up);
+                    };
+                    title.addEventListener("pointermove", move);
+                    title.addEventListener("pointerup", up);
+                });
+
+                /* ----- helpers ----- */
+                // execCommand keeps the browser's native undo/redo stack working
+                function insertText(text) {
+                    ta.focus();
+                    if (!document.execCommand("insertText", false, text)) {
+                        ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, "end");
+                        ta.dispatchEvent(new Event("input", { bubbles: true }));
+                    }
+                }
+                function replaceAllText(text) {
+                    ta.focus();
+                    ta.select();
+                    if (text === "") {
+                        if (!document.execCommand("delete")) {
+                            ta.value = "";
+                            ta.dispatchEvent(new Event("input", { bubbles: true }));
+                        }
+                    } else insertText(text);
+                }
+                function updateStatus() {
+                    let n = 0;
+                    const text = ta.value;
+                    if (text.trim()) {
+                        try {
+                            n = typeof parseTxt === "function" ? parseTxt(text).length - 1 : text.split(/\r?\n/).filter((l) => l.trim()).length;
+                        } catch (e) {
+                            n = 0;
+                        }
+                    }
+                    statusEl.textContent = `${n} bookmark${n === 1 ? "" : "s"} detected`;
+                }
+
+                /* ----- find & replace ----- */
+                function buildRegex() {
+                    const q = qIn.value;
+                    qIn.classList.remove("bad");
+                    if (!q) return null;
+                    let src = opts.regex ? q : q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                    if (opts.word) src = `\\b(?:${src})\\b`;
+                    try {
+                        return new RegExp(src, "gm" + (opts.case ? "" : "i"));
+                    } catch (e) {
+                        qIn.classList.add("bad");
+                        return null;
+                    }
+                }
+                function allMatches(re) {
+                    const out = [],
+                        text = ta.value;
+                    re.lastIndex = 0;
+                    let m;
+                    while ((m = re.exec(text)) && out.length < 20000) {
+                        out.push({ index: m.index, len: m[0].length });
+                        if (m[0].length === 0) re.lastIndex++;
+                    }
+                    return out;
+                }
+                function replacement() {
+                    let r = rIn.value;
+                    if (opts.regex) r = r.replace(/\\n/g, "\n").replace(/\\t/g, "\t");
+                    return r;
+                }
+
+                const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+                function paintHighlights(ms) {
+                    const text = ta.value,
+                        ss = ta.selectionStart,
+                        se = ta.selectionEnd;
+                    let html = "",
+                        pos = 0;
+                    for (const m of ms.slice(0, 5000)) {
+                        if (!m.len) continue;
+                        const cur = m.index === ss && m.index + m.len === se ? ' class="cur"' : "";
+                        html += esc(text.slice(pos, m.index)) + `<mark${cur}>` + esc(text.slice(m.index, m.index + m.len)) + "</mark>";
+                        pos = m.index + m.len;
+                    }
+                    backIn.innerHTML = html + esc(text.slice(pos)) + "\n"; // trailing \n keeps heights equal
+                    syncScroll();
+                }
+
+                function syncScroll() {
+                    backIn.style.transform = `translate(${-ta.scrollLeft}px, ${-ta.scrollTop}px)`;
+                }
+
+                function refreshCount() {
+                    const re = buildRegex();
+                    if (!re) {
+                        countEl.textContent = qIn.value ? "No results" : "";
+                        lastMs = [];
+                        paintHighlights(lastMs);
+                        return [];
+                    }
+                    const ms = allMatches(re);
+                    lastMs = ms;
+                    countEl.textContent = ms.length ? `${ms.length} found` : "No results";
+                    paintHighlights(ms);
+                    return ms;
+                }
+                function selectMatch(m) {
+                    ta.focus();
+                    ta.setSelectionRange(m.index, m.index + m.len);
+                    paintHighlights(lastMs); // re-mark the active match in orange
+                    // give focus back so Enter keeps stepping through matches
+                    if (findBox.classList.contains("show")) qIn.focus();
+                }
+                function step(dir) {
+                    const ms = refreshCount();
+                    if (!ms.length) return;
+                    const from = dir > 0 ? ta.selectionEnd : ta.selectionStart;
+                    let pick;
+                    if (dir > 0) pick = ms.find((m) => m.index >= from) || ms[0];
+                    else pick = [...ms].reverse().find((m) => m.index + m.len <= from) || ms[ms.length - 1];
+                    selectMatch(pick);
+                }
+                function replaceOne() {
+                    const re = buildRegex();
+                    if (!re) return;
+                    const s = ta.selectionStart,
+                        e = ta.selectionEnd;
+                    const sel = ta.value.slice(s, e);
+                    re.lastIndex = 0;
+                    const m = re.exec(sel);
+                    if (m && m.index === 0 && m[0].length === sel.length && sel.length) {
+                        const one = new RegExp(re.source, re.flags.replace("g", ""));
+                        const out = opts.regex ? sel.replace(one, replacement()) : replacement();
+                        ta.focus();
+                        ta.setSelectionRange(s, e);
+                        insertText(out);
+                        updateStatus();
+                    }
+                    step(1);
+                }
+                function replaceAll() {
+                    const re = buildRegex();
+                    if (!re) return;
+                    const n = allMatches(re).length;
+                    if (!n) {
+                        countEl.textContent = "No results";
+                        return;
+                    }
+                    const r = replacement();
+                    const next = ta.value.replace(re, opts.regex ? r : () => r);
+                    replaceAllText(next);
+                    countEl.textContent = `${n} replaced`;
+                    updateStatus();
+                }
+                function toggleFind(show, withSelection) {
+                    const on = show ?? !findBox.classList.contains("show");
+                    findBox.classList.toggle("show", on);
+                    w.querySelector('[data-a="findtoggle"]').classList.toggle("on", on);
+                    if (on) {
+                        const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+                        if (withSelection && sel && !sel.includes("\n")) qIn.value = sel;
+                        qIn.focus();
+                        qIn.select();
+                        refreshCount();
+                    } else ta.focus();
+                }
+
+                /* ----- clipboard & edit actions ----- */
+                async function paste() {
+                    try {
+                        insertText(await navigator.clipboard.readText());
+                    } catch (e) {
+                        ta.focus();
+                        statusEl.textContent = "Browser blocked paste button — use Ctrl+V";
+                    }
+                }
+                function deleteSel() {
+                    ta.focus();
+                    if (ta.selectionStart === ta.selectionEnd) {
+                        const t = ta.value,
+                            p = ta.selectionStart;
+                        const a = t.lastIndexOf("\n", p - 1) + 1;
+                        let b = t.indexOf("\n", p);
+                        b = b === -1 ? t.length : b + 1;
+                        ta.setSelectionRange(a, b);
+                    }
+                    document.execCommand("delete");
+                }
+                function clean() {
+                    // "[00:04:07](url) - name"  ->  "[00:04:07](url) name"
+                    const out = ta.value.replace(/^(\s*\[?[\d:]+\]?(?:\([^)]*\))?)\s*[-–—:|•]+\s*/gm, "$1 ").replace(/[ \t]+$/gm, "");
+                    if (out !== ta.value) replaceAllText(out);
+                    updateStatus();
+                }
+                async function load() {
+                    const text = ta.value.trim();
+                    if (!text) return alert("Nothing to load. Paste some bookmark text first.");
+                    if (typeof importFile !== "function") return alert("importFile() is not available.");
+                    const file = new File([ta.value], "bookmarks.txt", { type: "text/plain" });
+                    await importFile(file);
+                }
+
+                const actions = {
+                    close: () => w.remove(),
+                    undo: () => {
+                        ta.focus();
+                        document.execCommand("undo");
+                    },
+                    redo: () => {
+                        ta.focus();
+                        document.execCommand("redo");
+                    },
+                    cut: () => {
+                        ta.focus();
+                        document.execCommand("cut");
+                    },
+                    copy: () => {
+                        ta.focus();
+                        document.execCommand("copy");
+                    },
+                    paste,
+                    delete: deleteSel,
+                    selectall: () => {
+                        ta.focus();
+                        ta.select();
+                    },
+                    findtoggle: () => toggleFind(),
+                    clean,
+                    clear: () => {
+                        replaceAllText("");
+                        updateStatus();
+                    },
+                    prev: () => step(-1),
+                    next: () => step(1),
+                    replace: replaceOne,
+                    replaceall: replaceAll,
+                    load,
+                    theme: () => {
+                        const next = THEMES[(THEMES.indexOf(w.dataset.theme) + 1) % THEMES.length];
+                        w.dataset.theme = next;
+                        try {
+                            localStorage.setItem("bmc-theme", next);
+                        } catch (e) {}
+                    },
+                };
+
+                w.addEventListener("click", (e) => {
+                    const o = e.target.closest("[data-o]");
+                    if (o) {
+                        opts[o.dataset.o] = !opts[o.dataset.o];
+                        o.classList.toggle("on", opts[o.dataset.o]);
+                        refreshCount();
+                        return;
+                    }
+                    const a = e.target.closest("[data-a]");
+                    if (a && actions[a.dataset.a]) actions[a.dataset.a]();
+                });
+                // keep toolbar clicks from stealing the textarea selection
+                w.querySelector(".bmc-bar").addEventListener("mousedown", (e) => {
+                    if (e.target.closest("button")) e.preventDefault();
+                });
+
+                ta.addEventListener("input", () => {
+                    updateStatus();
+                    if (findBox.classList.contains("show")) refreshCount();
+                });
+                ta.addEventListener("scroll", syncScroll);
+
+                qIn.addEventListener("input", refreshCount);
+                qIn.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        step(e.shiftKey ? -1 : 1);
+                    }
+                });
+                rIn.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        replaceOne();
+                    }
+                });
+                w.addEventListener("keydown", (e) => {
+                    const k = e.key.toLowerCase();
+                    if ((e.ctrlKey || e.metaKey) && (k === "f" || k === "h")) {
+                        e.preventDefault();
+                        toggleFind(true, true);
+                        if (k === "h") rIn.focus();
+                    } else if (e.key === "Escape" && findBox.classList.contains("show")) {
+                        e.preventDefault();
+                        toggleFind(false);
+                    } else {
+                        paintHighlights([]);
+                        // ta.focus();
+                    }
+                });
+                // stop the app's global hotkey / typing handlers from seeing events typed inside this window
+                // ["keydown", "keypress", "keyup", "paste"].forEach((type) => w.addEventListener(type, (e) => e.stopPropagation()));
+
+                // keep a clicked window on top of other floating windows
+                w.addEventListener("pointerdown", () => {
+                    // bring to front, starting from the same base as the CSS (30000)
+                    w.style.zIndex = ++window.__bmcZ;
+                });
+
+                updateStatus();
+                return w;
+            }
+
+            function openCreator() {
+                if (!win) win = build();
+                win.style.display = "flex";
+                win.querySelector("textarea").focus();
+            }
+
+            openCreator();
+        }
 
         // ---------- Connect to your iframe ----------
         window.addEventListener("message", onMessage);
