@@ -8,3 +8,5 @@ styles/test_script.css
 iframe.js
 iframe.html
 ffmpeg-build/
+.venv/
+downloads/

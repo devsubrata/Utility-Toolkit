@@ -63,7 +63,7 @@ if (!document.getElementById("openYoutubePlayer")) {
                 </select>
                 <button id="searchBtn" title="Search in a youtube channel">👉</button>
             </div>
-            <iframe id="youtubePlayer" src="" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+            <iframe id="youtubePlayer" src="" allow="autoplay; encrypted-media; fullscreen"></iframe>
         </div>
         <div id="storedSongsList"></div>
     `;
@@ -1265,6 +1265,7 @@ if (!document.getElementById("openYoutubePlayer")) {
                     <img src="${pl.thumbnail}" alt="" class="w-42 h-30 object-cover rounded">
                     <div class="flex-1 header-right">
                         <h2 class="text-xl font-bold text-gray-800">${i + 1 + ". " + pl.title}</h2>
+                        <button type="button" class="create-playlist-btn cursor-pointer text-sm !px-2 !py-1 !mt-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 rounded" title="Create a new player playlist from this YouTube playlist">🎵 Create Playlist</button>
                         <div class="text-sm text-indigo-600 !mt-0.5">
                             ✅<strong>Playlist ID:</strong> ${pl.id} <br/>✅${pl.videoCount} videos <br/>✅${pl.viewCount} views
                         </div>
@@ -1286,6 +1287,16 @@ if (!document.getElementById("openYoutubePlayer")) {
 
             backTopWrapper.appendChild(backTopBtn);
             section.appendChild(backTopWrapper);
+
+            section.querySelector(".create-playlist-btn").addEventListener("click", (e) => {
+                const btn = e.currentTarget;
+                const videos = pl.videos.map((v) => ({ id: v.videoId, title: v.title }));
+
+                if (window.ytPlaylist?.createFrom(pl.title, videos)) {
+                    btn.textContent = "✓ Created";
+                    btn.disabled = true; // avoids accidental duplicates like "Name (2)"
+                }
+            });
 
             // Add video cards
             const grid = section.querySelector(`#playlist-${pl.id}`);

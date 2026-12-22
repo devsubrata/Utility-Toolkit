@@ -5,6 +5,96 @@
     const STORE_KEY = "ytPlaylists";
     const OLD_KEY = "ytPlaylist"; // old single-playlist storage, migrated once into "Default"
     const IFRAME_ID = "youtubePlayer";
+
+    //TODO---------------Video Download logic----------------
+    // 1. State and the backend address
+    const API = "http://127.0.0.1:5000";
+    const dlState = new Map(); // video id -> "idle" | "busy" | "done" | "error"
+    const watching = new Set(); // ids currently being polled
+    // 2. Button painter
+    const ICONS = {
+        idle: "⬇️",
+        busy: '<span class="spin"></span>',
+        done: "💾",
+        error: "⚠️",
+    };
+    const TIPS = {
+        idle: "Download",
+        busy: "Downloading…",
+        done: "Save to your computer",
+        error: "Failed, click to retry",
+    };
+
+    function paintButton(btn, state = "idle") {
+        btn.innerHTML = ICONS[state];
+        btn.title = TIPS[state];
+        btn.disabled = state === "busy"; // instruction 2: click disabled while downloading
+    }
+
+    // Repaints every button of one video (the table may have been redrawn meanwhile).
+    function paintDownload(id) {
+        panel?.querySelectorAll(`button[data-dl="${id}"]`).forEach((b) => paintButton(b, dlState.get(id)));
+    }
+
+    // 3. Polling while a download runs
+    const STATE_MAP = { idle: "idle", downloading: "busy", done: "done", error: "error" };
+
+    async function fetchStatus(ids) {
+        const r = await fetch(`${API}/status?ids=${ids.join(",")}`);
+        return r.json(); // { id: { state, error? } }
+    }
+
+    function watch(id) {
+        if (watching.has(id)) return;
+        watching.add(id);
+        const timer = setInterval(async () => {
+            try {
+                const s = (await fetchStatus([id]))[id];
+                dlState.set(id, STATE_MAP[s.state]);
+                paintDownload(id);
+                if (s.state === "downloading") return;
+                if (s.state === "error") alert("Download failed:\n" + s.error);
+            } catch {
+                dlState.set(id, "error"); // backend unreachable
+                paintDownload(id);
+            }
+            clearInterval(timer);
+            watching.delete(id);
+        }, 1500);
+    }
+
+    // 4. Click handler: first click downloads, second click saves
+    async function onDownloadClick(video) {
+        const state = dlState.get(video.id) || "idle";
+        if (state === "busy") return;
+        if (state === "done") return saveFile(video); // instruction 4
+
+        dlState.set(video.id, "busy");
+        paintDownload(video.id);
+        try {
+            const r = await fetch(`${API}/download/${video.id}`, { method: "POST" });
+            if (!r.ok) throw new Error(r.status);
+            watch(video.id);
+        } catch {
+            dlState.set(video.id, "error");
+            paintDownload(video.id);
+            alert("Could not reach the download server. Is server.py running?");
+        }
+    }
+
+    function saveFile(video) {
+        const a = document.createElement("a");
+        a.href = `${API}/file/${video.id}?name=${encodeURIComponent(video.title)}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        // The server deletes its copy after sending, so go back to "not downloaded".
+        dlState.set(video.id, "idle");
+        paintDownload(video.id);
+    }
+
+    //TODO------------Playlist-------------------
     let panel = null;
     let data = load(); // { current: "name", playlists: [{ name, videos: [{ id, title }] }] }
     let list = active().videos; // videos of the selected playlist
@@ -104,6 +194,21 @@
         if (nameExists(name)) return alert(`A playlist named "${name}" already exists.`);
         data.playlists.push({ name, videos: [] });
         select(name);
+    }
+
+    // Creates a new playlist from outside code, e.g. a channel playlist rendered on the page.
+    // videos: [{ id, title }]. Returns true when created.
+    function createFrom(name, videos) {
+        const clean = cleanVideos(videos);
+        if (!clean.length) {
+            alert("This playlist has no valid videos.");
+            return false;
+        }
+        const fallback = "Playlist " + (data.playlists.length + 1);
+        const unique = uniqueName(String(name || "").trim() || fallback); // "Name (2)" if the name is taken
+        data.playlists.push({ name: unique, videos: clean });
+        select(unique); // saves, redraws and switches the window to the new playlist
+        return true;
     }
 
     function renamePlaylist() {
@@ -224,6 +329,7 @@
         };
         [
             ["➕", "Create New playlist", newPlaylist],
+            ["⏳", "Load videos from a YouTube playlist", loadYoutubePlaylist],
             ["✏️", "Rename this playlist", renamePlaylist],
             ["🗑️", "Delete this playlist", deletePlaylist],
             ["📤", "Export this playlist", () => exportLists(false)],
@@ -325,9 +431,17 @@
                 go.onclick = () => play(video);
                 idCell.appendChild(go);
 
+                const dl = document.createElement("button");
+                dl.type = "button";
+                dl.dataset.dl = video.id; // lets paintDownload() find it
+                dl.onclick = () => onDownloadClick(video);
+                paintButton(dl, dlState.get(video.id));
+                action.appendChild(dl);
+
                 const del = document.createElement("button");
                 del.type = "button";
                 del.textContent = "✕";
+                del.style.marginLeft = "3px";
                 del.title = "Remove";
                 del.onclick = () => {
                     list.splice(list.indexOf(video), 1);
@@ -338,6 +452,22 @@
                 return row;
             }),
         );
+        syncDownloads();
+    }
+
+    // Asks the backend once about videos we know nothing about yet
+    // (already downloaded earlier, or still downloading from before a page reload).
+    async function syncDownloads() {
+        const ids = list.map((v) => v.id).filter((id) => !dlState.has(id));
+        if (!ids.length) return;
+        try {
+            const all = await fetchStatus(ids);
+            for (const id of ids) {
+                dlState.set(id, STATE_MAP[all[id].state]);
+                paintDownload(id);
+                if (all[id].state === "downloading") watch(id);
+            }
+        } catch {} // backend is off: buttons simply stay ⬇️
     }
 
     function build() {
@@ -456,6 +586,23 @@
                     font-size: 10px;
                 }
 
+                .ytpl .spin {
+                    display: inline-block;
+                    width: 12px;
+                    height: 12px;
+                    border: 2px solid #bbb;
+                    border-top-color: #6366f1;
+                    border-radius: 50%;
+                    animation: ytpl-spin 0.8s linear infinite;
+                    vertical-align: middle;
+                }
+                @keyframes ytpl-spin {
+                    to { transform: rotate(360deg); }
+                }
+                .ytpl button:disabled {
+                    cursor: wait;
+                }
+
                 /* Playlist drop-down. Fixed position so the window's overflow never clips it. */
                 .ytpl .menu {
                     display: none;
@@ -518,7 +665,7 @@
                         <col style="width:38px">
                         <col>
                         <col style="width:130px">
-                        <col style="width:36px">
+                        <col style="width:80px">
                     </colgroup>
                     <thead>
                         <tr>
@@ -665,6 +812,78 @@
         }
     }
 
+    //** Load from yt a playlist */
+    async function fetchPlaylistVideos(pid, key) {
+        const videos = [];
+        let pageToken = "";
+        do {
+            const url = new URL("https://www.googleapis.com/youtube/v3/playlistItems");
+            url.search = new URLSearchParams({
+                part: "snippet",
+                maxResults: 50, // API maximum per page
+                playlistId: pid,
+                key,
+                ...(pageToken && { pageToken }),
+            });
+            const res = await (await fetch(url)).json();
+            if (res.error) {
+                throw Object.assign(new Error(res.error.message), { reason: res.error.errors?.[0]?.reason });
+            }
+            for (const item of res.items) {
+                const s = item.snippet;
+                if (s.title === "Private video" || s.title === "Deleted video") continue;
+                videos.push({ id: s.resourceId.videoId, title: s.title });
+            }
+            pageToken = res.nextPageToken || "";
+        } while (pageToken);
+        return videos;
+    }
+
+    // Accepts a bare playlist ID (PL…, UU…, OLAK5uy…) or any URL containing ?list=…
+    function extractPlaylistId(text) {
+        const value = String(text).trim();
+        const match = value.match(/[?&]list=([\w-]+)/);
+        if (match) return match[1];
+        return /^[\w-]{10,64}$/.test(value) ? value : null;
+    }
+
+    let loadingYt = false;
+
+    async function loadYoutubePlaylist() {
+        closeMenu();
+        if (loadingYt) return alert("Already loading a playlist.");
+
+        const input = prompt("YouTube playlist ID or URL:");
+        if (input === null) return;
+        const pid = extractPlaylistId(input);
+        if (!pid) return alert("No valid YouTube playlist ID.");
+
+        const response = await fetch(chrome.runtime.getURL("scripts/API/api_key.json"));
+        const data = await response.json();
+        const apiKey = data.YT_API_KEY;
+
+        const nameEl = panel.querySelector("#plName");
+        loadingYt = true;
+        nameEl.textContent = "⏳ Loading playlist…";
+        try {
+            const videos = await fetchPlaylistVideos(pid, apiKey);
+
+            // Merge into the CURRENT playlist, skipping videos it already has.
+            const have = new Set(list.map((v) => v.id));
+            const fresh = cleanVideos(videos).filter((v) => !have.has(v.id));
+            list.push(...fresh);
+            save();
+            render();
+            alert(`Added ${fresh.length} video(s).\nSkipped ${videos.length - fresh.length} already in the list.`);
+        } catch (err) {
+            // ask again next time
+            alert("Could not load the playlist:\n" + err.message);
+        } finally {
+            loadingYt = false;
+            updateTitle();
+        }
+    }
+
     // "Add to Playlist" buttons on video cards, including cards created later.
     // Capture phase: the click won't also trigger the card's own click handler.
     document.addEventListener(
@@ -680,7 +899,7 @@
         true,
     );
 
-    window.ytPlaylist = { add, toggle };
+    window.ytPlaylist = { add, toggle, createFrom };
     if (document.body) build();
     else document.addEventListener("DOMContentLoaded", build);
 })();

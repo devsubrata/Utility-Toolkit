@@ -17,9 +17,9 @@
         <style>
             .ytbm {
                 position: fixed;
-                top: calc(100vh - 195px);
+                top: calc(100vh - 300px);
                 left: 20px;
-                width: 340px;
+                width: 650px;
                 max-width: calc(100vw - 16px);
                 z-index: 2147483647;
                 background: #fff;
